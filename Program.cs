@@ -10,6 +10,19 @@ builder.Services.AddAuthentication("Training").AddScheme<AuthenticationSchemeOpt
 builder.Services.AddAuthorization();
 var app = builder.Build();
 
+
+builder.Services.AddSingleton<EnrollmentWorker>();
+builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
+
+
+builder.Host.UseDefaultServiceProvider(options =>
+{
+options.ValidateScopes = true;
+options.ValidateOnBuild = true;
+});
+
+
+
 // Configure the HTTP request pipeline.
 
 app.UseHttpsRedirection();

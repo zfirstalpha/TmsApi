@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\HP\\Desktop\\Qiyas\\TmsApi\\TmsApi.csproj": {}
+    "C:\\Users\\HP\\Desktop\\Qiyas\\tmsapi\\TmsApi.csproj": {}
   },
   "projects": {
-    "C:\\Users\\HP\\Desktop\\Qiyas\\TmsApi\\TmsApi.csproj": {
+    "C:\\Users\\HP\\Desktop\\Qiyas\\tmsapi\\TmsApi.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\HP\\Desktop\\Qiyas\\TmsApi\\TmsApi.csproj",
+        "projectUniqueName": "C:\\Users\\HP\\Desktop\\Qiyas\\tmsapi\\TmsApi.csproj",
         "projectName": "TmsApi",
-        "projectPath": "C:\\Users\\HP\\Desktop\\Qiyas\\TmsApi\\TmsApi.csproj",
+        "projectPath": "C:\\Users\\HP\\Desktop\\Qiyas\\tmsapi\\TmsApi.csproj",
         "packagesPath": "C:\\Users\\HP\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\HP\\Desktop\\Qiyas\\TmsApi\\obj\\",
+        "outputPath": "C:\\Users\\HP\\Desktop\\Qiyas\\tmsapi\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
