@@ -8,10 +8,24 @@ builder.Services.AddControllers();
 builder.Services.AddAuthentication("Training").AddScheme<AuthenticationSchemeOptions, TrainingAuthHandler>("Training", null);
 
 builder.Services.AddAuthorization();
+
+
+
+
+
+// Register Business Layer Dependencies (Exercise 2 Lifetimes)
+builder.Services.AddSingleton<EnrollmentWorker>();
+builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
+
+
+
+builder.Services.AddOptions<PaymentOptions>()
+    .BindConfiguration("Payments")
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
 var app = builder.Build();
-
-// Configure the HTTP request pipeline.
-
+app.UseExceptionHandler("/error");
 app.UseHttpsRedirection();
 
 app.UseRouting();
@@ -25,6 +39,11 @@ app.MapGet("/api/assessments/results", () => Results.Ok(new
     letterGrade = "A"
 
 })).RequireAuthorization();
-
-
+// Smoke Test Routing Endpoint
+app.MapGet("/api/enrollments/worker-smoke", (EnrollmentWorker worker) =>
+{
+    worker.ProcessBatch();
+    return Results.Ok("processed");
+});
+app.MapControllers();
 app.Run();
