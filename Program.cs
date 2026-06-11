@@ -11,15 +11,15 @@ builder.Services.AddAuthorization();
 var app = builder.Build();
 
 
-builder.Services.AddSingleton<EnrollmentWorker>();
-builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
+// builder.Services.AddSingleton<EnrollmentWorker>();
+// builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 
 
-builder.Host.UseDefaultServiceProvider(options =>
-{
-options.ValidateScopes = true;
-options.ValidateOnBuild = true;
-});
+// builder.Host.UseDefaultServiceProvider(options =>
+// {
+// options.ValidateScopes = true;
+// options.ValidateOnBuild = true;
+// });
 
 
 
