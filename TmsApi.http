@@ -1,6 +1,8 @@
 @TmsApi_HostAddress = http://localhost:5029
 
 ### Get Assessment Results (Authenticated)
-GET {{TmsApi_HostAddress}}/api/assessments/results
+GET  {{TmsApi_HostAddress}}/api/enrollments/e86a8220
 X-Training-User: Training
 Accept: application/json
+Content-Type: application/json
+
