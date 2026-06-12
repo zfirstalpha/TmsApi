@@ -1,20 +1,17 @@
-using Microsoft.Extensions.DependencyInjection;
-
 public class EnrollmentWorker
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    // 1. Declare the field
+    private readonly IEnrollmentService _enrollmentService;
 
-    public EnrollmentWorker(IServiceScopeFactory scopeFactory)
+    // 2. Inject it directly into the constructor (This is the bug!)
+    public EnrollmentWorker(IEnrollmentService enrollmentService)
     {
-        _scopeFactory = scopeFactory;
+        _enrollmentService = enrollmentService;
     }
 
     public void ProcessBatch()
     {
-        using var scope = _scopeFactory.CreateScope();
-        var enrollmentService = scope.ServiceProvider.GetRequiredService<IEnrollmentService>();
-        
-        // Use the scoped service safely inside this block
-        var enrollments = enrollmentService.GetAllAsync().Result;
+        // 3. Try to use it
+        var enrollments = _enrollmentService.GetAllAsync().Result;
     }
 }

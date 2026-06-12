@@ -1,10 +1,10 @@
-using System.ComponentModel.DataAnnotations;
+// using System.ComponentModel.DataAnnotations;
 
-public class PaymentOptions
-{
-    [Required(AllowEmptyStrings = false)]
-    public required string GatewayUrl { get; init; }
+// public class PaymentOptions
+// {
+//     [Required(AllowEmptyStrings = false)]
+//     public required string GatewayUrl { get; init; }
 
-    [Range(100, 100000)]
-    public decimal MaxDepositBirr { get; init; }
-}
+//     [Range(100, 100000)]
+//     public decimal MaxDepositBirr { get; init; }
+// }

@@ -3,32 +3,44 @@ using Microsoft.AspNetCore.Authentication;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-
-
-
 builder.Services.AddControllers();
 builder.Services.AddAuthentication("Training").AddScheme<AuthenticationSchemeOptions, TrainingAuthHandler>("Training", null);
 
 builder.Services.AddAuthorization();
 
-
-
-
-
-// Register Business Layer Dependencies (Exercise 2 Lifetimes)
 builder.Services.AddSingleton<EnrollmentWorker>();
 builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 
-
-
-builder.Services.AddOptions<PaymentOptions>()
-    .BindConfiguration("Payments")
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
+builder.Host.UseDefaultServiceProvider(options =>
+{
+    options.ValidateScopes = true;
+    options.ValidateOnBuild = true;
+});
 
 var app = builder.Build();
-app.UseExceptionHandler("/error");
-app.UseHttpsRedirection();
+
+app.UseMiddleware<RequestLoggingMiddleware>();
+app.UseExceptionHandler(opt => { });
+
+
+
+
+
+
+
+
+
+
+
+
+// builder.Services.AddOptions<PaymentOptions>()
+//     .BindConfiguration("Payments")
+//     .ValidateDataAnnotations()
+//     .ValidateOnStart();
+
+// var app = builder.Build();
+// app.UseExceptionHandler("/error");
+// app.UseHttpsRedirection();
 
 app.UseRouting();
 app.UseAuthentication();
