@@ -17,6 +17,12 @@ builder.Host.UseDefaultServiceProvider(options =>
     options.ValidateOnBuild = true;
 });
 
+// Bind the "Payments" section of appsettings.json to my new class
+builder.Services.AddOptions<PaymentOptions>()
+    .BindConfiguration("Payments")       // Looks for "Payments" in the JSON file
+    .ValidateDataAnnotations()           // Turns on my [Required] and [Range] checks
+    .ValidateOnStart();                  // CRITICAL: Forces the check at startup so it doesn't crash later
+
 var app = builder.Build();
 
 app.UseMiddleware<RequestLoggingMiddleware>();
