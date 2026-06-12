@@ -9,8 +9,8 @@ builder.Services.AddAuthentication("Training").AddScheme<AuthenticationSchemeOpt
 
 builder.Services.AddAuthorization();
 var app = builder.Build();
-
-
+app.UseMiddleware<RequestLoggingMiddleware>();
+app.UseExceptionHandler(opt => { });
 // builder.Services.AddSingleton<EnrollmentWorker>();
 // builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 
