@@ -52,6 +52,11 @@ app.UseRouting();
 app.UseAuthentication();
 
 app.UseAuthorization();
+app.MapGet("/api/enrollments/test-delete", (IEnrollmentService service) => 
+{
+    service.DeleteAsync("BAD-ID-123");
+    return Results.Ok();
+});
 app.MapGet("/api/assessments/results", () => Results.Ok(new
 {
     courseCode = "CS-101",
