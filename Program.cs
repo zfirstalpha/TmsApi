@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.Authentication;
-
+using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddProblemDetails();
+builder.Services.AddOpenApi(); // Required before MapOpenApi will work
 builder.Services.AddControllers();
 builder.Services.AddAuthentication("Training").AddScheme<AuthenticationSchemeOptions, TrainingAuthHandler>("Training", null);
 
@@ -25,7 +26,18 @@ builder.Services.AddOptions<PaymentOptions>()
     .ValidateOnStart();                  // CRITICAL: Forces the check at startup so it doesn't crash later
 
 var app = builder.Build();
-app.UseExceptionHandler();
+// The Environment Toggle
+if (app.Environment.IsDevelopment())
+{
+    // Dev only: Show the API Explorer
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}
+else
+{
+    // Production only: Trap crashes and return secure ProblemDetails JSON
+    app.UseExceptionHandler();
+}
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseExceptionHandler(opt => { });
 
