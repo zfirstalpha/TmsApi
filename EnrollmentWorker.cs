@@ -1,17 +1,26 @@
+using Microsoft.Extensions.DependencyInjection;
+
 public class EnrollmentWorker
 {
-    // 1. Declare the field
-    private readonly IEnrollmentService _enrollmentService;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    // 2. Inject it directly into the constructor (This is the bug!)
-    public EnrollmentWorker(IEnrollmentService enrollmentService)
+    //i inject the factory (which is safely a Singleton) instead of the service directly
+    public EnrollmentWorker(IServiceScopeFactory scopeFactory)
     {
-        _enrollmentService = enrollmentService;
+        _scopeFactory = scopeFactory;
     }
 
     public void ProcessBatch()
     {
-        // 3. Try to use it
-        var enrollments = _enrollmentService.GetAllAsync().Result;
+        // 1. Open the "airlock" (a temporary scope for this specific run)
+        using var scope = _scopeFactory.CreateScope();
+        
+        // 2. Safely pull the Scoped service from this temporary scope
+        var enrollmentService = scope.ServiceProvider.GetRequiredService<IEnrollmentService>();
+        
+        // 3. Do the work!
+        var enrollments = enrollmentService.GetAllAsync().Result;
+        
+      
     }
 }
