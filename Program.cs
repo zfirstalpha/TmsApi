@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
 builder.Services.AddAuthentication("Training").AddScheme<AuthenticationSchemeOptions, TrainingAuthHandler>("Training", null);
 
@@ -24,7 +25,7 @@ builder.Services.AddOptions<PaymentOptions>()
     .ValidateOnStart();                  // CRITICAL: Forces the check at startup so it doesn't crash later
 
 var app = builder.Build();
-
+app.UseExceptionHandler();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseExceptionHandler(opt => { });
 
@@ -52,6 +53,10 @@ app.UseRouting();
 app.UseAuthentication();
 
 app.UseAuthorization();
+app.MapGet("/api/error", () => 
+{
+    throw new TmsDatabaseException("Simulated database failure for ProblemDetails testing");
+});
 app.MapGet("/api/enrollments/test-delete", (IEnrollmentService service) => 
 {
     service.DeleteAsync("BAD-ID-123");
