@@ -12,6 +12,8 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddSingleton<EnrollmentWorker>();
 builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
+builder.Services.AddScoped<IStudentService, StudentService>();
+builder.Services.AddScoped<ICourseService, CourseService>();
 
 builder.Host.UseDefaultServiceProvider(options =>
 {
@@ -21,9 +23,9 @@ builder.Host.UseDefaultServiceProvider(options =>
 
 // Bind the "Payments" section of appsettings.json to my new class
 builder.Services.AddOptions<PaymentOptions>()
-    .BindConfiguration("Payments")       // Looks for "Payments" in the JSON file
-    .ValidateDataAnnotations()           // Turns on my [Required] and [Range] checks
-    .ValidateOnStart();                  // CRITICAL: Forces the check at startup so it doesn't crash later
+    .BindConfiguration("Payments")     
+    .ValidateDataAnnotations()       
+    .ValidateOnStart();                  
 
 var app = builder.Build();
 // The Environment Toggle
@@ -65,10 +67,14 @@ app.UseRouting();
 app.UseAuthentication();
 
 app.UseAuthorization();
+
+
 app.MapGet("/api/error", () => 
 {
     throw new TmsDatabaseException("Simulated database failure for ProblemDetails testing");
 });
+
+
 app.MapGet("/api/enrollments/test-delete", (IEnrollmentService service) => 
 {
     service.DeleteAsync("BAD-ID-123");
