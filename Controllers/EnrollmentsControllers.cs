@@ -14,7 +14,7 @@ public class EnrollmentsController(IEnrollmentService enrollmentService) : Contr
 
     // GET /api/enrollments/{id} returns one or 404
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(string id)
+    public async Task<IActionResult> GetById(int id)
     {
         var record = await enrollmentService.GetByIdAsync(id);
         return record is not null ? Ok(record) : NotFound();
@@ -30,10 +30,10 @@ public class EnrollmentsController(IEnrollmentService enrollmentService) : Contr
     }
     // DELETE /api/enrollments/{id} returns 204 or 404
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(string id)
+    public async Task<IActionResult> Delete(int id)
     {
         var deleted = await enrollmentService.DeleteAsync(id);
         return deleted ? NoContent() : NotFound();
     }
 }
-public record CreateEnrollmentRequest(string StudentId, string CourseCode);
+public record CreateEnrollmentRequest(int StudentId, int CourseCode);

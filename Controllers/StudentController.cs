@@ -14,7 +14,7 @@ public class StudentsController(IStudentService studentsService) : ControllerBas
 
     //GET /api/studets/{id}
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(string id)
+    public async Task<IActionResult> GetById(int id)
     {
         var record = await studentsService.GetByIdAsync(id);
         return record is not null ? Ok(record) : NotFound();
@@ -31,7 +31,7 @@ public class StudentsController(IStudentService studentsService) : ControllerBas
 
     //DELETE /api/studets/{id}
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(string id)
+    public async Task<IActionResult> Delete(int id)
     {
         var deleted = await studentsService.DeleteAsync(id);
         return deleted ? NoContent() : NotFound();

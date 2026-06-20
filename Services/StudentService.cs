@@ -1,23 +1,33 @@
-using System.Collections.Generic;
-using System.Linq;
+using Microsoft.EntityFrameworkCore;
+using TmsApi.Data;
+using TmsApi.Entities;
 
-public record StudentRecord(string Id, string Name, int Age, decimal GPA);
+public record StudentRecord(
+    int Id,
+    string RegistrationNumber,
+    string Name,
+    decimal GPA,
+    bool IsActive);
 
 public interface IStudentService
 {
     Task<StudentRecord> RegisterAsync(string name, int age, decimal GPA);
-    Task<StudentRecord?> GetByIdAsync(string id);
+    Task<StudentRecord?> GetByIdAsync(int id);
     Task<IReadOnlyList<StudentRecord>> GetAllAsync();
-    Task<bool> DeleteAsync(string id);
+    Task<bool> DeleteAsync(int id);
 }
 
 public class StudentService : IStudentService
 {
     public static readonly Dictionary<string, StudentRecord> _store = new();
+    private readonly TmsDbContext _context;
     private readonly ILogger<StudentService> _logger;
 
-    public StudentService(ILogger<StudentService> logger)
+    public StudentService(
+        TmsDbContext context,
+        ILogger<StudentService> logger)
     {
+        _context = context;
         _logger = logger;
     }
 
@@ -26,52 +36,84 @@ public class StudentService : IStudentService
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("Student name is required.");
 
-        var id = Guid.NewGuid().ToString("N")[..8];
+        var student = new Student
+        {
+            RegistrationNumber = Guid.NewGuid().ToString("N")[..8],
+            Name = name,
+            GPA = GPA,
+            IsActive = true
+        };
 
-        var record = new StudentRecord(id, name, age, GPA);
+        _context.Students.Add(student);
 
-        _store[id] = record;
+        await _context.SaveChangesAsync();
 
-        _logger.LogInformation("Registered {name} in record, with ID: {studentId}", name, id);
+        _logger.LogInformation(
+            "Registered {Name} with Registration Number {RegistrationNumber}",
+            student.Name,
+            student.RegistrationNumber);
 
-        return record;
+        return new StudentRecord(
+            student.Id,
+            student.RegistrationNumber,
+            student.Name,
+            student.GPA,
+            student.IsActive);
     }
 
-    public async Task<StudentRecord?> GetByIdAsync(string id)
+    public async Task<StudentRecord?> GetByIdAsync(int id)
     {
-        if (!_store.TryGetValue(id, out var record))
+        var student = await _context.Students
+            .FirstOrDefaultAsync(s => s.Id == id);
+
+        if (student == null)
         {
-            _logger.LogWarning("Student with ID {studentID} not found", id);
+            _logger.LogWarning("Student with ID {Id} not found", id);
             return null;
         }
 
-        return record;
+        return new StudentRecord(
+            student.Id,
+            student.RegistrationNumber,
+            student.Name,
+            student.GPA,
+            student.IsActive);
     }
 
     public async Task<IReadOnlyList<StudentRecord>> GetAllAsync()
     {
-        return _store.Values.ToList();
+        return await _context.Students
+            .Select(s => new StudentRecord(
+                s.Id,
+                s.RegistrationNumber,
+                s.Name,
+                s.GPA,
+                s.IsActive))
+            .ToListAsync();
     }
 
-    public async Task<bool> DeleteAsync(string id)
+    public async Task<bool> DeleteAsync(int id)
     {
-        var hasEnrollment = EnrollmentService._store.Values.Any(e => e.StudentId == id);
+        var student = await _context.Students
+            .FirstOrDefaultAsync(s => s.Id == id);
 
-        if (hasEnrollment)
+        if (student == null)
         {
-            _logger.LogWarning("Cannot delete student {studentId}, active enrollments exist", id);
+            _logger.LogWarning(
+                "Delete failed. Student with ID {Id} not found.",
+                id);
 
             return false;
         }
-        var removed = _store.Remove(id);
-        if (removed)
-        {
-            _logger.LogInformation("Deleted Student {studentId}", id);
-        }
-        else
-        {
-            _logger.LogWarning("Delete Failed: student with ID: {studenId} not found", id);
-        }
-        return removed;
+
+        _context.Students.Remove(student);
+
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Deleted student {Id}",
+            id);
+
+        return true;
     }
 }

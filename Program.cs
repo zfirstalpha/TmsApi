@@ -1,123 +1,122 @@
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 using Scalar.AspNetCore;
 using Microsoft.EntityFrameworkCore;
 using TmsApi.Data;
-using TmsApi.Entities; 
+using TmsApi.Entities;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-builder.Services.AddProblemDetails();
-builder.Services.AddOpenApi(); // Required before MapOpenApi will work
-builder.Services.AddControllers();
-builder.Services.AddAuthentication("Training").AddScheme<AuthenticationSchemeOptions, TrainingAuthHandler>("Training", null);
+// --- 1. SERVICES (BUILDER SECTION) ---
 
-// Register TmsDbContext scoped for incoming HTTP requests
-builder.Services.AddDbContext<TmsDbContext>(options =>
-options.UseNpgsql(builder.Configuration.GetConnectionString("TmsDatabase")));
+builder.Services.AddProblemDetails(); // Required for Exercise 6
+builder.Services.AddOpenApi(); // Required for Exercise 7
+builder.Services.AddControllers(); // Required for Exercise 5
+builder.Services.AddExceptionHandler(options => { }); // Required to prevent startup crash
 
-
-builder.Services.AddDbContext<TmsDbContext>(options =>
-options.UseNpgsql(builder.Configuration.GetConnectionString("TmsDatabase"))
-.LogTo(Console.WriteLine, LogLevel.Information) // Log SQL to output window
-.EnableSensitiveDataLogging()); // Show parameters in querylogs (dev only)
-
-builder.Services.AddAuthorization();
-
+// Exercise 2: Services & DI Validation
 builder.Services.AddSingleton<EnrollmentWorker>();
 builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 builder.Services.AddScoped<IStudentService, StudentService>();
 builder.Services.AddScoped<ICourseService, CourseService>();
 
+// ex1 : lab session 5 
+builder.Services.AddDbContext<TmsDbContext>(options =>
+options.UseNpgsql(builder.Configuration.GetConnectionString("TmsDatabase")));
 builder.Host.UseDefaultServiceProvider(options =>
 {
     options.ValidateScopes = true;
     options.ValidateOnBuild = true;
 });
 
-// Bind the "Payments" section of appsettings.json to my new class
-builder.Services.AddOptions<PaymentOptions>()
-    .BindConfiguration("Payments")     
-    .ValidateDataAnnotations()       
-    .ValidateOnStart();                  
+// ex2:lab 1 s5
+builder.Services.AddDbContext<TmsDbContext>(options =>
+options.UseNpgsql(builder.Configuration.GetConnectionString("TmsDatabase"))
+.LogTo(Console.WriteLine, LogLevel.Information) // Log SQL to output window
+.EnableSensitiveDataLogging()); // Show parameters in querylogs (dev only)
+
+// Exercise 3: Options Pattern
+builder
+    .Services.AddOptions<PaymentOptions>()
+    .BindConfiguration("Payments")
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+// Session 1: Auth
+builder
+    .Services.AddAuthentication("Training")
+    .AddScheme<AuthenticationSchemeOptions, TrainingAuthHandler>("Training", null);
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
-// The Environment Toggle
+
+// --- 2. MIDDLEWARE PIPELINE (ORDER MATTERS) ---
+
+// 1. Logging is the outer wrapper (Session 1B)
+app.UseMiddleware<RequestLoggingMiddleware>();
+
+// 2. Exception handling (Session 3 / Exercise 6)
+app.UseExceptionHandler();
+app.UseStatusCodePages(); //( Exercise 6 TODO 3) Turns 404s into JSON ProblemDetails
+
+app.UseHttpsRedirection();
+app.UseRouting();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+// 3. Environment Toggle (Exercise 7)
 if (app.Environment.IsDevelopment())
 {
-    // Dev only: Show the API Explorer
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
-else
-{
-    // Production only: Trap crashes and return secure ProblemDetails JSON
-    app.UseExceptionHandler();
-}
-app.UseMiddleware<RequestLoggingMiddleware>();
-app.UseExceptionHandler(opt => { });
 
-
-
-
-
-
-
-
-
-
-
-
-// builder.Services.AddOptions<PaymentOptions>()
-//     .BindConfiguration("Payments")
-//     .ValidateDataAnnotations()
-//     .ValidateOnStart();
-
-// var app = builder.Build();
-// app.UseExceptionHandler("/error");
-// app.UseHttpsRedirection();
-
-app.UseRouting();
-app.UseAuthentication();
-
-app.UseAuthorization();
-
-
-app.MapGet("/api/error", () => 
-{
-    throw new TmsDatabaseException("Simulated database failure for ProblemDetails testing");
-});
-
-
-app.MapGet("/api/enrollments/test-delete", (IEnrollmentService service) => 
-{
-    service.DeleteAsync("BAD-ID-123");
-    return Results.Ok();
-});
-app.MapGet("/api/assessments/results", () => Results.Ok(new
-{
-    courseCode = "CS-101",
-    studentId = "S-001",
-    letterGrade = "A"
-
-})).RequireAuthorization();
-// Smoke Test Routing Endpoint
-app.MapGet("/api/enrollments/worker-smoke", (EnrollmentWorker worker) =>
-{
-    worker.ProcessBatch();
-    return Results.Ok("processed");
-});
+// 4. Map Controllers (Exercise 5)
 app.MapControllers();
 
+// --- 3. MINIMAL API ENDPOINTS (FOR TESTING) ---
 
+app.MapGet(
+        "/api/assessments/results",
+        () =>
+            Results.Ok(
+                new
+                {
+                    courseCode = "CS-101",
+                    studentId = "S-001",
+                    letterGrade = "A",
+                }
+            )
+    )
+    .RequireAuthorization();
+
+app.MapGet(
+    "/api/enrollments/worker-smoke",
+    (EnrollmentWorker worker) =>
+    {
+        worker.ProcessBatch();
+        return Results.Ok("processed");
+    }
+);
+
+app.MapGet(
+    "/api/error",
+    () =>
+    {
+        throw new TmsDatabaseException("Simulated database failure for ProblemDetails testing");
+    }
+);
+
+// ex2:lab 1 session5 
 // Seed test data at startup
 using (var scope = app.Services.CreateScope())
 {
-var context = scope.ServiceProvider.GetRequiredService<TmsDbContext>();
-context.Database.Migrate(); // Applies any pending migrations; keeps migration history intact
+var context = scope.ServiceProvider.GetRequiredService<TmsDbContext>();context.Database.Migrate(); // Applies any pending migrations; keeps migration history intact
 if (!context.Students.Any())
 {
-var students = new List<Student>
-{
+var students = new List<Student>{
 new() { RegistrationNumber = "TMS-2026-0001", Name = "AliceSmith", GPA = 3.8m, IsActive = true },
 new() { RegistrationNumber = "TMS-2026-0002", Name = "Bob Jones", GPA = 2.9m, IsActive = true },
 new() { RegistrationNumber = "TMS-2026-0003", Name = "Charlie Brown", GPA = 3.4m, IsActive = false },
@@ -145,4 +144,6 @@ context.Enrollments.AddRange(enrollments);
 context.SaveChanges();
 }
 }
+
+
 app.Run();
