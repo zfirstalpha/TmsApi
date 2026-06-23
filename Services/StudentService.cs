@@ -1,119 +1,150 @@
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using TmsApi.Data;
+using TmsApi.DTOs;
 using TmsApi.Entities;
 
-public record StudentRecord(
-    int Id,
-    string RegistrationNumber,
-    string Name,
-    decimal GPA,
-    bool IsActive);
+namespace TmsApi.Services;
 
 public interface IStudentService
 {
-    Task<StudentRecord> RegisterAsync(string name, int age, decimal GPA);
+    Task<StudentRecord> RegisterAsync(string name, decimal GPA);
     Task<StudentRecord?> GetByIdAsync(int id);
     Task<IReadOnlyList<StudentRecord>> GetAllAsync();
     Task<bool> DeleteAsync(int id);
+    Task<PagedResult<StudentRecord>> GetPagedStudentsAsync(int pageNumber, int pageSize);
 }
 
 public class StudentService : IStudentService
 {
-    public static readonly Dictionary<string, StudentRecord> _store = new();
-    private readonly TmsDbContext _context;
     private readonly ILogger<StudentService> _logger;
+    private readonly TmsDbContext _context;
 
-    public StudentService(
-        TmsDbContext context,
-        ILogger<StudentService> logger)
+    public StudentService(ILogger<StudentService> logger, TmsDbContext context)
     {
-        _context = context;
         _logger = logger;
+        _context = context;
     }
 
-    public async Task<StudentRecord> RegisterAsync(string name, int age, decimal GPA)
+    // Helper method to map a Student entity to a StudentRecord DTO
+    private StudentRecord MapToStudentRecord(Student student)
+    {
+        return new StudentRecord(
+            Id: student.Id,
+            RegistrationNumber: student.RegistrationNumber,
+            Name: student.Name,
+            GPA: student.GPA,
+            IsActive: student.IsActive
+        );
+    }
+
+    public async Task<StudentRecord> RegisterAsync(string name, decimal GPA) // Removed 'age' from parameters
     {
         if (string.IsNullOrWhiteSpace(name))
-            throw new ArgumentException("Student name is required.");
+            throw new ArgumentException("Student name is required.", nameof(name));
 
-        var student = new Student
+        // Create a new Student entity
+        var studentEntity = new Student
         {
-            RegistrationNumber = Guid.NewGuid().ToString("N")[..8],
+            RegistrationNumber = Guid.NewGuid().ToString("N")[..8].ToUpper(), // Generate a unique reg number
             Name = name,
             GPA = GPA,
-            IsActive = true
+            IsActive = true,
         };
 
-        _context.Students.Add(student);
-
+        _context.Students.Add(studentEntity);
         await _context.SaveChangesAsync();
 
         _logger.LogInformation(
-            "Registered {Name} with Registration Number {RegistrationNumber}",
-            student.Name,
-            student.RegistrationNumber);
+            "Registered student {studentName} with ID: {studentId}",
+            studentEntity.Name,
+            studentEntity.Id
+        );
 
-        return new StudentRecord(
-            student.Id,
-            student.RegistrationNumber,
-            student.Name,
-            student.GPA,
-            student.IsActive);
+        // Map the created entity to the DTO before returning
+        return MapToStudentRecord(studentEntity);
     }
 
     public async Task<StudentRecord?> GetByIdAsync(int id)
     {
-        var student = await _context.Students
-            .FirstOrDefaultAsync(s => s.Id == id);
+        var studentEntity = await _context.Students.FirstOrDefaultAsync(s => s.Id == id);
 
-        if (student == null)
+        if (studentEntity == null)
         {
-            _logger.LogWarning("Student with ID {Id} not found", id);
+            _logger.LogWarning("Student with ID: {studentId} not found.", id);
             return null;
         }
 
-        return new StudentRecord(
-            student.Id,
-            student.RegistrationNumber,
-            student.Name,
-            student.GPA,
-            student.IsActive);
+        return MapToStudentRecord(studentEntity);
+    }
+
+    public async Task<PagedResult<StudentRecord>> GetPagedStudentsAsync(
+        int pageNumber,
+        int pageSize
+    )
+    {
+        if (pageNumber < 1)
+            pageNumber = 1;
+        if (pageSize < 1 || pageSize > 100)
+            pageSize = 20;
+
+        int recordsToSkip = (pageNumber - 1) * pageSize;
+
+        // Get total count first for pagination metadata
+        var totalStudents = await _context.Students.CountAsync();
+
+        // Perform the paged query, mapping to StudentRecord DTOs
+        var pagedStudentEntities = await _context
+            .Students.OrderBy(s => s.Name)
+            .Skip(recordsToSkip)
+            .Take(pageSize)
+            .ToListAsync();
+
+        var pagedStudentRecords = pagedStudentEntities.Select(MapToStudentRecord).ToList();
+
+        return new PagedResult<StudentRecord>(
+            PageNumber: pageNumber,
+            PageSize: pageSize,
+            TotalCount: totalStudents,
+            TotalPages: (int)Math.Ceiling(totalStudents / (double)pageSize),
+            Data: pagedStudentRecords.AsReadOnly()
+        );
     }
 
     public async Task<IReadOnlyList<StudentRecord>> GetAllAsync()
     {
-        return await _context.Students
-            .Select(s => new StudentRecord(
-                s.Id,
-                s.RegistrationNumber,
-                s.Name,
-                s.GPA,
-                s.IsActive))
-            .ToListAsync();
+        var studentEntities = await _context.Students.ToListAsync();
+
+        var studentRecords = studentEntities.Select(MapToStudentRecord).ToList();
+
+        return studentRecords.AsReadOnly(); // Return as IReadOnlyList for immutability
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(int id) // Changed to int id
     {
-        var student = await _context.Students
-            .FirstOrDefaultAsync(s => s.Id == id);
+        // First, check for existing enrollments using the DbContext
+        var hasEnrollment = await _context.Enrollments.AnyAsync(e => e.StudentId == id);
 
-        if (student == null)
+        if (hasEnrollment)
         {
-            _logger.LogWarning(
-                "Delete failed. Student with ID {Id} not found.",
-                id);
-
+            _logger.LogWarning("Cannot delete student {studentId}: active enrollments exist.", id);
             return false;
         }
 
-        _context.Students.Remove(student);
+        // Find the student to delete
+        var studentToDelete = await _context.Students.FirstOrDefaultAsync(s => s.Id == id);
 
-        await _context.SaveChangesAsync();
+        if (studentToDelete == null)
+        {
+            _logger.LogWarning("Delete Failed: student with ID: {studentId} not found.", id);
+            return false;
+        }
 
-        _logger.LogInformation(
-            "Deleted student {Id}",
-            id);
+        _context.Students.Remove(studentToDelete); // Stage for deletion
+        await _context.SaveChangesAsync(); // Commit deletion to the database
 
+        _logger.LogInformation("Deleted Student {studentId}", id);
         return true;
     }
 }

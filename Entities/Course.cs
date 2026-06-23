@@ -8,4 +8,7 @@ public class Course
     public int Capacity { get; set; }
     // Navigation property for many-to-many relationship
     public ICollection<Enrollment> Enrollments { get; set; } = new List<Enrollment>();
+
+    public ICollection<Assessment> Assessments { get; set; } = new List<Assessment>();
+    public ICollection<Certificate> Certificates { get; set; } = new List<Certificate>();
 }

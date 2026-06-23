@@ -1,10 +1,8 @@
-using Microsoft.Extensions.DependencyInjection;
-
+using TmsApi.Services;
 public class EnrollmentWorker
 {
     private readonly IServiceScopeFactory _scopeFactory;
 
-    //i inject the factory (which is safely a Singleton) instead of the service directly
     public EnrollmentWorker(IServiceScopeFactory scopeFactory)
     {
         _scopeFactory = scopeFactory;
@@ -12,15 +10,13 @@ public class EnrollmentWorker
 
     public void ProcessBatch()
     {
-        // 1. Open the "airlock" (a temporary scope for this specific run)
+        // Create a short-lived scope manually
         using var scope = _scopeFactory.CreateScope();
-        
-        // 2. Safely pull the Scoped service from this temporary scope
-        var enrollmentService = scope.ServiceProvider.GetRequiredService<IEnrollmentService>();
-        
-        // 3. Do the work!
-        var enrollments = enrollmentService.GetAllAsync().Result;
-        
-      
+
+        // Resolve the scoped service from the new scope's provider
+        var svc = scope.ServiceProvider.GetRequiredService<IEnrollmentService>();
+
+        // Use the service... (Simulation)
+        Console.WriteLine("Worker successfully processed batch using scoped service.");
     }
 }
