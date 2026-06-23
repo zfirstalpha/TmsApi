@@ -71,5 +71,7 @@ public class CoursesController : ControllerBase
     }
 }
 
+
+
 // Request Model
 public record CreateCourseRequest(string Code, string Title, int Capacity);

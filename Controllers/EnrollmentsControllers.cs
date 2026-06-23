@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using TmsApi.DTOs; // For EnrollmentRecord DTO
-using TmsApi.Services; // For IEnrollmentService
+using TmsApi.DTOs;   // For EnrollmentRecord DTO
+using TmsApi.Services;   // For IEnrollmentService
 
 namespace TmsApi.Controllers;
 
@@ -27,7 +27,7 @@ public class EnrollmentsController : ControllerBase
 
     // GET /api/enrollments/{id}
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(int id) // Changed id type to int
+    public async Task<IActionResult> GetById(int id) 
     {
         var record = await _enrollmentService.GetByIdAsync(id);
         return record is not null ? Ok(record) : NotFound();

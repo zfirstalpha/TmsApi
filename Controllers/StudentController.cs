@@ -55,7 +55,7 @@ public class StudentsController : ControllerBase
 
     // DELETE /api/students/{id}
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id) // Changed id type to int
+    public async Task<IActionResult> Delete(int id) 
     {
         var deleted = await _studentService.DeleteAsync(id);
         return deleted ? NoContent() : NotFound(); // Returns 204 No Content or 404 Not Found
