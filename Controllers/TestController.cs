@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using TmsApi.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 namespace TmsApi.Controllers;
 [ApiController]
 [Route("api/test")]
@@ -41,5 +42,48 @@ public IActionResult TestTranslationFail()
         Console.WriteLine($">>> EXCEPTION CAUGHT: {ex.Message}\n");
         return BadRequest(new { Message = ex.Message });
     }
+}
+
+// Part A - The BAD way (N+1)
+[HttpGet("n-plus-one")]
+public async Task<IActionResult> TestNPlusOne(CancellationToken cancellationToken)
+{
+    var students = await context.Students
+        .AsNoTracking()
+        .ToListAsync(cancellationToken);
+
+    var results = new List<object>();
+
+    foreach (var s in students)
+    {
+        // This fires a NEW SQL query for EVERY student in the loop
+        var count = await context.Enrollments
+            .AsNoTracking()
+            .CountAsync(e => e.StudentId == s.Id, cancellationToken);
+
+        Console.WriteLine($"{s.Name}: {count} enrollments");
+        results.Add(new { s.Name, EnrollmentCount = count });
+    }
+
+    return Ok(results);
+}
+
+// Part B - The GOOD way (single query)
+[HttpGet("n-plus-one-fixed")]
+public async Task<IActionResult> TestNPlusOneFixed(CancellationToken cancellationToken)
+{
+    var report = await context.Students
+        .AsNoTracking()
+        .Select(s => new
+        {
+            s.Name,
+            EnrollmentCount = s.Enrollments.Count
+        })
+        .ToListAsync(cancellationToken);
+
+    foreach (var r in report)
+        Console.WriteLine($"{r.Name}: {r.EnrollmentCount} enrollments");
+
+    return Ok(report);
 }
 }
