@@ -11,4 +11,5 @@ public class Enrollment
     // Navigation properties back to entities
     public Student Student { get; set; } = null!;
     public Course Course { get; set; } = null!;
+    public bool IsArchived { get; set; } = false;
 }
