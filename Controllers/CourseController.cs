@@ -4,7 +4,6 @@ using TmsApi.DTOs; // For CourseRecord DTO
 using TmsApi.Services; // For ICourseService
 using TmsApi.Entities; // For Course entity
 namespace TmsApi.Controllers;
-
 [ApiController]
 [Route("api/courses")]
 public class CoursesController(ICourseService _courseService) : ControllerBase
@@ -36,10 +35,10 @@ public class CoursesController(ICourseService _courseService) : ControllerBase
     }
     // POST /api/courses
     [HttpPost]
- public async Task<IActionResult> CreateCourse(Course course, CancellationToken ct)
+ public async Task<IActionResult> CreateCourse(CreateCourseRequest request, CancellationToken ct)
     {
        //Call CreateAsync and return CreatedAtAction
-        var result = await _courseService.CreateAsync(course, ct);
+         var result = await _courseService.CreateAsync(request, ct);
 
         // This pattern is required for the 'Location' header in the response
         return CreatedAtAction(nameof(GetCourseById), new { id = result.Id }, result);
@@ -86,5 +85,3 @@ public class CoursesController(ICourseService _courseService) : ControllerBase
 
 
 
-// Request Model
-public record CreateCourseRequest(string Code, string Title, int Capacity);
