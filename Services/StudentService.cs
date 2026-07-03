@@ -14,6 +14,7 @@ public interface IStudentService
     Task<IReadOnlyList<StudentRecord>> GetAllAsync();
     Task<bool> DeleteAsync(int id);
     Task<PagedResult<StudentRecord>> GetPagedStudentsAsync(int pageNumber, int pageSize);
+    Task<StudentRecord?> UpdateAsync(int id, string name, decimal gpa, uint version);
 }
 
 public class StudentService : IStudentService
@@ -35,7 +36,8 @@ public class StudentService : IStudentService
             RegistrationNumber: student.RegistrationNumber,
             Name: student.Name,
             GPA: student.GPA,
-            IsActive: student.IsActive
+            IsActive: student.IsActive,
+            Version: student.Version
         );
     }
 
@@ -54,6 +56,9 @@ public class StudentService : IStudentService
         };
 
         _context.Students.Add(studentEntity);
+
+_context.Entry(studentEntity).Property("LastUpdated").CurrentValue = DateTime.UtcNow;
+
         await _context.SaveChangesAsync();
 
         _logger.LogInformation(
@@ -147,4 +152,31 @@ public class StudentService : IStudentService
         _logger.LogInformation("Deleted Student {studentId}", id);
         return true;
     }
+
+  public async Task<StudentRecord?> UpdateAsync(int id, string name, decimal gpa, uint version)
+{
+    var student = await _context.Students.FirstOrDefaultAsync(s => s.Id == id);
+
+    if (student == null) return null;
+
+    student.Name = name;
+    student.GPA = gpa;
+
+    
+    _context.Entry(student).Property(s => s.Version).OriginalValue = version;
+
+    _context.Entry(student).Property("LastUpdated").CurrentValue = DateTime.UtcNow;
+
+    try
+    {
+        await _context.SaveChangesAsync();
+    }
+    catch (DbUpdateConcurrencyException)
+    {
+        _logger.LogWarning("Concurrency conflict updating student {studentId}", id);
+        throw;
+    }
+
+    return MapToStudentRecord(student);
+}
 }

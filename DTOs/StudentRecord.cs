@@ -5,5 +5,6 @@ public record StudentRecord(
     string RegistrationNumber,
     string Name,
     decimal GPA,
-    bool IsActive
+    bool IsActive,
+    uint Version 
 );

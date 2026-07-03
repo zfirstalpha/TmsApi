@@ -12,14 +12,19 @@ public class StudentConfiguration : IEntityTypeConfiguration<Student>
         builder.HasKey(s => s.Id);
 
         builder.Property(s => s.RegistrationNumber).IsRequired().HasMaxLength(20);
+        builder.Property<DateTime>("LastUpdated");
 
         builder.Property(s => s.Name).IsRequired().HasMaxLength(100);
 
         builder.Property(s => s.GPA).HasColumnType("decimal(3, 2)");
+        builder.Property(s => s.Version).IsRowVersion();
 
         builder.Property(s => s.IsActive).IsRequired();
 
-        builder.HasIndex(s => s.RegistrationNumber).IsUnique(); // Make RegistrationNumber unique.
+        builder.HasIndex(s => s.RegistrationNumber).IsUnique(); 
+
+        builder.HasQueryFilter(s => !s.IsDeleted);
+        // Make RegistrationNumber unique.
 
         // Relationships:
 

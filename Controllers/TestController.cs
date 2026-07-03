@@ -86,4 +86,56 @@ public async Task<IActionResult> TestNPlusOneFixed(CancellationToken cancellatio
 
     return Ok(report);
 }
+
+// Soft delete a student
+[HttpDelete("soft-delete-student/{id}")]
+public async Task<IActionResult> SoftDeleteStudent(int id)
+{
+    var student = await context.Students.FirstOrDefaultAsync(s => s.Id == id);
+    if (student == null) return NotFound();
+
+    student.IsDeleted = true;
+    await context.SaveChangesAsync();
+
+    return NoContent();
+}
+
+// Normal query - soft deleted students won't appear
+[HttpGet("students-normal")]
+public async Task<IActionResult> GetStudentsNormal()
+{
+    var students = await context.Students
+        .AsNoTracking()
+        .ToListAsync();
+
+    return Ok(students);
+}
+
+// Admin query - bypasses the filter, shows everyone including soft deleted
+[HttpGet("students-admin")]
+public async Task<IActionResult> GetStudentsAdmin()
+{
+    var students = await context.Students
+        .IgnoreQueryFilters()
+        .AsNoTracking()
+        .ToListAsync();
+
+    return Ok(students);
+}
+
+// Bulk archive old enrollments
+[HttpPost("archive-old-enrollments")]
+public async Task<IActionResult> ArchiveOldEnrollments(CancellationToken cancellationToken)
+{
+    var cutoff = DateTime.UtcNow.AddMonths(-6);
+
+    var updatedCount = await context.Enrollments
+        .Where(e => e.EnrolledAt < cutoff && !e.IsArchived)
+        .ExecuteUpdateAsync(
+            s => s.SetProperty(e => e.IsArchived, true),
+            cancellationToken
+        );
+
+    return Ok(new { ArchivedCount = updatedCount });
+}
 }

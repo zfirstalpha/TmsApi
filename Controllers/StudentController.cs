@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using TmsApi.DTOs;
 using TmsApi.Services;
-
+using Microsoft.EntityFrameworkCore;
 namespace TmsApi.Controllers;
 
 [ApiController]
@@ -60,7 +60,23 @@ public class StudentsController : ControllerBase
         var deleted = await _studentService.DeleteAsync(id);
         return deleted ? NoContent() : NotFound(); // Returns 204 No Content or 404 Not Found
     }
+
+    // PUT /api/students/{id}
+[HttpPut("{id}")]
+public async Task<IActionResult> Update(int id, [FromBody] UpdateStudentRequest request)
+{
+    try
+    {
+        var record = await _studentService.UpdateAsync(id, request.Name, request.GPA , request.Version);
+        return record is not null ? Ok(record) : NotFound();
+    }
+    catch (DbUpdateConcurrencyException)
+    {
+        return Conflict(new { Message = "This record was modified by someone else. Please reload and try again." });
+    }
+}
 }
 
 //request model
 public record CreateStudentRequest(string name, decimal GPA);
+public record UpdateStudentRequest(string Name, decimal GPA , uint Version);

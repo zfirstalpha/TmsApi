@@ -54,3 +54,15 @@ GET  {{TmsApi_HostAddress}}/api/test/n-plus-one-fixed
 X-Training-User: Training
 Accept: application/json
 Content-Type: application/json
+
+###
+GET   {{TmsApi_HostAddress}}/api/test/students-normal
+X-Training-User: Training
+Accept: application/json
+Content-Type: application/json
+
+###
+GET   {{TmsApi_HostAddress}}/api/test/students-admin
+X-Training-User: Training
+Accept: application/json
+Content-Type: application/json
