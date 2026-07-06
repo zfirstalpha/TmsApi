@@ -6,14 +6,18 @@ using Scalar.AspNetCore;
 using TmsApi.Data;
 using TmsApi.Entities;
 using TmsApi.Services;
-
+using TmsApi.Filters;
 var builder = WebApplication.CreateBuilder(args);
 
 // --- 1. SERVICES (BUILDER SECTION) ---
 
 builder.Services.AddProblemDetails(); // Required for Exercise 6
 builder.Services.AddOpenApi(); // Required for Exercise 7
-builder.Services.AddControllers(); // Required for Exercise 5
+builder.Services.AddControllers(options =>
+{
+    // This applies the filter to EVERY controller in the project
+    options.Filters.Add<AuditLogFilter>();
+});
 builder.Services.AddExceptionHandler(options => { }); // Required to prevent startup crash
 
 // Exercise 2 Services & DI Validation

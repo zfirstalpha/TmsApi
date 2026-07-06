@@ -12,18 +12,13 @@ public class CoursesController(ICourseService _courseService) : ControllerBase
 
     // GET /api/courses
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetCourses(
+        [FromQuery] PagedRequest request,
+        CancellationToken ct
+    )
     {
-        var courses = await _courseService.GetAllAsync();
-        return Ok(courses); // Returns 200 OK with list of CourseRecord DTOs
-    }
-
-    // GET /api/courses/{code}
-    [HttpGet("{code}")]
-    public async Task<IActionResult> GetByCode(string code)
-    {
-        var record = await _courseService.GetByCodeAsync(code);
-        return record is not null ? Ok(record) : NotFound(); // Returns 200 OK or 404 Not Found
+         var result = await _courseService.GetCoursesAsync(request, ct);
+        return Ok(result);
     }
 
 [HttpGet("{id:int}", Name = nameof(GetCourseById))]
