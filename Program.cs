@@ -78,38 +78,8 @@ if (app.Environment.IsDevelopment())
 // 4. Map Controllers (Exercise 5)
 app.MapControllers();
 
-// --- 3. MINIMAL API ENDPOINTS (FOR TESTING) ---
 
-app.MapGet(
-        "/api/assessments/results",
-        () =>
-            Results.Ok(
-                new
-                {
-                    courseCode = "CS-101",
-                    studentId = "S-001",
-                    letterGrade = "A",
-                }
-            )
-    )
-    .RequireAuthorization();
 
-app.MapGet(
-    "/api/enrollments/worker-smoke",
-    (EnrollmentWorker worker) =>
-    {
-        worker.ProcessBatch();
-        return Results.Ok("processed");
-    }
-);
-
-app.MapGet(
-    "/api/error",
-    () =>
-    {
-        throw new TmsDatabaseException("Simulated database failure for ProblemDetails testing");
-    }
-);
 
 // Seed test data at startup
 using (var scope = app.Services.CreateScope())
@@ -211,5 +181,10 @@ using (var scope = app.Services.CreateScope())
         context.SaveChanges();
     }
 }
-
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    var context = scope.ServiceProvider.GetRequiredService<TmsDbContext>();
+    await TmsApi.Persistence.DataSeeder.SeedAsync(context);
+}
 app.Run();
