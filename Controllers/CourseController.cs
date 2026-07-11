@@ -6,6 +6,9 @@ using TmsApi.Entities; // For Course entity
 namespace TmsApi.Controllers;
 [ApiController]
 [Route("api/courses")]
+[Tags("Coursed")]
+[Produces("application/json")]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
 public class CoursesController(ICourseService _courseService, LinkGenerator linkGenerator)
     : ControllerBase
 {
@@ -13,6 +16,11 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
 
     // GET /api/courses
     [HttpGet]
+     [ProducesResponseType(typeof(PagedResponse<CourseResponseDto>), StatusCodes.Status200OK)]
+    [EndpointSummary("List courses with pagination")]
+    [EndpointDescription(
+        "Returns a paginated, optionally filtered list of TMS courses. PageSize is capped at 50."
+    )]
     public async Task<IActionResult> GetCourses(
         [FromQuery] PagedRequest request,
         CancellationToken ct
@@ -23,6 +31,12 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
     }
 
 [HttpGet("{id:int}", Name = nameof(GetCourseById))]
+[ProducesResponseType(typeof(CourseDetailDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [EndpointSummary("Get course by ID")]
+    [EndpointDescription(
+        "Returns course details with HATEOAS links. Return 404 if the course does not exist."
+    )]
     public async Task<IActionResult> GetCourseById(int id, CancellationToken ct)
     {
         // TODO 3: Call service and return Ok or NotFound
@@ -34,9 +48,12 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
         {
             //'self' link that points back to this exact method
             new(
-                linkGenerator.GetPathByName(HttpContext, nameof(GetCourseById), new { id }),
-                "self",
-                "GET"
+                linkGenerator.GetPathByName(
+                    HttpContext,
+                     nameof(GetCourseById),
+                      new { id }),
+                      "self",
+                      "GET"
             ),
             //link for actions (updat/delete)
             new(
@@ -87,10 +104,17 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
         };
 
         return Ok(detailDto);
-        
+
     }
     // POST /api/courses
     [HttpPost]
+    [ProducesResponseType(typeof(CourseResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [EndpointSummary("Create a new course")]
+    [EndpointDescription(
+        "Creates a course with a unique code. Returns409 if the course code already exists."
+    )]
  public async Task<IActionResult> CreateCourse(CreateCourseRequest request, CancellationToken ct)
     {
          // Check business rule BEFORE trying to save
