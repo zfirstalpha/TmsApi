@@ -6,13 +6,44 @@ using TmsApi.Entities; // For Course entity
 namespace TmsApi.Controllers;
 [ApiController]
 [Route("api/courses")]
-[Tags("Coursed")]
+[Tags("Courses")]
 [Produces("application/json")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
 public class CoursesController(ICourseService _courseService, LinkGenerator linkGenerator)
     : ControllerBase
 {
-   
+   [HttpPost]
+    [ProducesResponseType(typeof(CourseResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [EndpointSummary("Create a new course")]
+    [EndpointDescription(
+        "Creates a course with a unique code. Returns409 if the course code already exists."
+    )]
+    public async Task<IActionResult> CreateCourse(CreateCourseRequest request, CancellationToken ct)
+    {
+        // Check business rule BEFORE trying to save
+        if (await _courseService.CodeExistsAsync(request.Code, ct))
+        {
+            return Conflict(
+                new ProblemDetails
+                {
+                    Title = "Course code already exists",
+                    Detail = $"A course with code '{request.Code}' is already registered.",
+                    Status = StatusCodes.Status409Conflict,
+                }
+            );
+        }
+        // TODO 4: Call CreateAsync and return CreatedAtAction
+        var result = await _courseService.CreateAsync(request, ct);
+
+        if (result == null)
+        {
+            return BadRequest("Course creation failed. something went wrong.");
+        }
+        // This pattern is required for the 'Location' header in the response
+        return CreatedAtAction(nameof(GetCourseById), new { id = result.Id }, result);
+    }
 
     // GET /api/courses
     [HttpGet]
@@ -30,6 +61,7 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
         return Ok(result);
     }
 
+  //GET /api/courses/id
 [HttpGet("{id:int}", Name = nameof(GetCourseById))]
 [ProducesResponseType(typeof(CourseDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -64,7 +96,7 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
             new(
                 linkGenerator.GetPathByName(HttpContext, nameof(GetCourseById), new { id }),
                 "update",
-                "PUT"
+                "PATCH"
             ),
             //link to the list of enrollments using the name of the method in enrollment controller
             new(
@@ -106,35 +138,7 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
         return Ok(detailDto);
 
     }
-    // POST /api/courses
-    [HttpPost]
-    [ProducesResponseType(typeof(CourseResponseDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    [EndpointSummary("Create a new course")]
-    [EndpointDescription(
-        "Creates a course with a unique code. Returns409 if the course code already exists."
-    )]
- public async Task<IActionResult> CreateCourse(CreateCourseRequest request, CancellationToken ct)
-    {
-         // Check business rule BEFORE trying to save
-        if (await _courseService.CodeExistsAsync(request.Code, ct))
-        {
-            return Conflict(
-                new ProblemDetails
-                {
-                    Title = "Course code already exists",
-                    Detail = $"A course with code '{request.Code}' is already registered.",
-                    Status = StatusCodes.Status409Conflict,
-                }
-            );
-        }
-       //Call CreateAsync and return CreatedAtAction
-         var result = await _courseService.CreateAsync(request, ct);
-
-        // This pattern is required for the 'Location' header in the response
-        return CreatedAtAction(nameof(GetCourseById), new { id = result.Id }, result);
-    }
+    
 
      // // POST /api/courses
     // [HttpPost]
@@ -158,8 +162,11 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
     // }
 
 
-    // DELETE /api/courses/{code}
+     // DELETE /api/courses/{code}
     [HttpDelete("{code}")]
+    [ProducesResponseType(typeof(EnrollmentResponseDto), StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [EndpointSummary("Delete course by course code")]
     public async Task<IActionResult> Delete(string code)
     {
         var deleted = await _courseService.DeleteAsync(code);
@@ -168,6 +175,9 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
 
     // GET /api/courses/top-by-enrollment
     [HttpGet("top-by-enrollment")]
+     [ProducesResponseType(typeof(EnrollmentResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [EndpointSummary("Get top courses by enrollment.")]
     public async Task<IActionResult> GetTopCoursesByEnrollment([FromQuery] int topCount = 5)
     {
         var topCourses = await _courseService.GetTopCoursesByEnrollmentAsync(topCount);
