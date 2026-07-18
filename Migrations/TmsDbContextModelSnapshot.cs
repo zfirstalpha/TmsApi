@@ -34,14 +34,15 @@ namespace TmsApi.Migrations
                         .HasColumnType("integer");
 
                     b.Property<decimal>("MaxScore")
-                        .HasColumnType("numeric");
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
 
                     b.Property<decimal>("Weight")
-                        .HasColumnType("numeric");
+                        .HasColumnType("decimal(3, 2)");
 
                     b.HasKey("Id");
 

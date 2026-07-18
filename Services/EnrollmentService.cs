@@ -14,7 +14,8 @@ public interface IEnrollmentService
         EnrollStudentRequest request,
         CancellationToken ct
     );
-    Task<PagedResponse<EnrollmentResponseDto>> GetByCourseAsync(
+    Task<EnrollmentResponseDto?> GetByIdAsync(int courseId, int id, CancellationToken ct);
+        Task<PagedResponse<EnrollmentResponseDto>> GetByCourseAsync(
         int courseId,
         PagedRequest request,
         CancellationToken ct
