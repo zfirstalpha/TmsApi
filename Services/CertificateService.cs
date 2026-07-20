@@ -1,8 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using TmsApi.Data;
 using TmsApi.DTOs;
 using TmsApi.Entities;
-
+using TmsApi.Infrastructure.Persistence;
 namespace TmsApi.Services;
 
 public interface ICertificateService

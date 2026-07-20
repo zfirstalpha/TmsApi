@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using TmsApi.Data;
-using TmsApi.Entities;
+using TmsApi.Infrastructure.Persistence;using TmsApi.Entities;
 
 namespace TmsApi.Persistence;
 
