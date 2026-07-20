@@ -7,12 +7,37 @@ using TmsApi.Data;
 using TmsApi.Entities;
 using TmsApi.Services;
 using TmsApi.Filters;
+using Asp.Versioning;
+using TmsApi.Middleware;
 var builder = WebApplication.CreateBuilder(args);
 
 // --- 1. SERVICES (BUILDER SECTION) ---
 
 builder.Services.AddProblemDetails(); // Required for Exercise 6
-builder.Services.AddOpenApi(); // Required for Exercise 7
+// Register separate OpenAPI documents for V1 and V2
+builder.Services.AddOpenApi("v1", options =>
+{
+    options.ShouldInclude = description => description.GroupName == "v1";
+});
+
+builder.Services.AddOpenApi("v2", options =>
+{
+    options.ShouldInclude = description => description.GroupName == "v2";
+});
+
+// Configure API Versioning
+builder.Services.AddApiVersioning(options =>
+{
+    options.DefaultApiVersion = new ApiVersion(1, 0);
+    options.AssumeDefaultVersionWhenUnspecified = true; // Use default if no version is provided
+    options.ReportApiVersions = true;                  // Returns headers showing supported versions
+    options.ApiVersionReader = new UrlSegmentApiVersionReader(); // Reads version from URL (/api/v1/...)
+})
+.AddApiExplorer(options =>
+{
+    options.GroupNameFormat = "'v'VVV";
+    options.SubstituteApiVersionInUrl = true; // Automatically swaps {version} in routes
+});
 builder.Services.AddControllers(options =>
 {
     // This applies the filter to EVERY controller in the project
@@ -78,8 +103,19 @@ app.UseAuthorization();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapScalarApiReference(options =>
+{
+    options.WithTitle("TMS API Reference")
+           .WithTheme(ScalarTheme.DeepSpace)
+           .WithDefaultHttpClient(ScalarTarget.CSharp, ScalarClient.HttpClient);
+
+    // This pulls both documentation groups into the Scalar sidebar dropdown
+    options.AddDocument("v1", "API Version 1.0")
+           .AddDocument("v2", "API Version 2.0");
+});
 }
+// Register the V1 Deprecation header injector
+app.UseMiddleware<V1DeprecationMiddleware>();
 
 // 4. Map Controllers (Exercise 5)
 app.MapControllers();
