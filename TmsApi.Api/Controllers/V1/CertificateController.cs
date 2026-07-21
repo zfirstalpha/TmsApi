@@ -3,10 +3,13 @@ using TmsApi.Domain.Entities;
 using TmsApi.Application.DTOs;
 using TmsApi.Application.Interfaces;
 using TmsApi.Infrastructure.Persistence;
+using Asp.Versioning;
 
-namespace TmsApi.Api.Controllers;
+namespace TmsApi.Api.Controllers.V1;
+
 [ApiController]
-[Route("api")]
+[Route("api/v{version:apiVersion}")]
+[ApiVersion("1.0")]
 [Tags("Certificates")]
 public class CertificatesController(ICertificateService certificateService) : ControllerBase
 {

@@ -4,10 +4,11 @@ using TmsApi.Domain.Entities;
 using TmsApi.Application.DTOs;
 using TmsApi.Application.Interfaces;
 using TmsApi.Infrastructure.Persistence;
-
+using Asp.Versioning;
 namespace TmsApi.Api.Controllers;
 [ApiController]
-[Route("api/registrar")]
+[Route("api/v{version:apiVersion}registrar")]
+[ApiVersion("1.0")]
 public class RegistrarController(TmsDbContext context) : ControllerBase
 {
     // Query 1: How many active students have GPA >= 3.0?

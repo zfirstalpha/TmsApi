@@ -11,6 +11,11 @@ using TmsApi.Api.Middleware;
 using Asp.Versioning;
 using TmsApi.Domain.Entities;
 using TmsApi.Api;
+using MediatR;
+using FluentValidation;
+using TmsApi.Application.Enrollments.Commands;  // Resolves handlers and validators
+using TmsApi.Application.Behaviors;            // Resolves LoggingBehavior and ValidationBehavior
+using TmsApi.Api.ExceptionHandlers;            // Resolves GlobalExceptionHandler
 var builder = WebApplication.CreateBuilder(args);
 
 // --- 1. SERVICES (BUILDER SECTION) ---
@@ -27,6 +32,20 @@ builder.Services.AddOpenApi("v2", options =>
     options.ShouldInclude = description => description.GroupName == "v2";
 });
 
+
+// Register MediatR and automatically scan the Application layer for handlers
+builder.Services.AddMediatR(cfg =>
+    cfg.RegisterServicesFromAssembly(typeof(EnrollStudentHandler).Assembly));
+
+// Automatically scan the Application layer for FluentValidation validators
+builder.Services.AddValidatorsFromAssembly(typeof(EnrollStudentValidator).Assembly);
+
+// Register Pipeline Behaviors (ORDER MATTERS: LoggingBehavior registered FIRST so it wraps ValidationBehavior)
+builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
+builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+
+// Register the global exception handler
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 // Configure API Versioning
 builder.Services.AddApiVersioning(options =>
 {

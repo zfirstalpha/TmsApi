@@ -3,8 +3,12 @@ using TmsApi.Domain.Entities;
 using TmsApi.Application.DTOs;
 using TmsApi.Application.Interfaces;
 using TmsApi.Infrastructure.Persistence;
-namespace TmsApi.Api.Controllers;[ApiController]
-[Route("api/courses")]
+using Asp.Versioning;
+namespace TmsApi.Api.Controllers.V1;
+
+[ApiController]
+[Route("api/v{version:apiVersion}/courses")]
+[ApiVersion("1.0")]
 [Tags("Courses")]
 [Produces("application/json")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]

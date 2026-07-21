@@ -4,10 +4,12 @@ using TmsApi.Domain.Entities;
 using TmsApi.Application.DTOs;
 using TmsApi.Application.Interfaces;
 using TmsApi.Infrastructure.Persistence;
+using Asp.Versioning;
+namespace TmsApi.Api.Controllers.V1;
 
-namespace TmsApi.Api.Controllers;
 [ApiController]
-[Route("api/students")]
+[Route("api/v{version:apiVersion}/students")]
+[ApiVersion("1.0")]
 public class StudentsController(IStudentService _studentService, LinkGenerator linkGenerator)
     : ControllerBase
 {

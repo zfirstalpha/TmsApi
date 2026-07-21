@@ -6,7 +6,9 @@ using TmsApi.Application.Interfaces;
 using TmsApi.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-namespace TmsApi.Api.Controllers;[ApiController]
+using Asp.Versioning;
+namespace TmsApi.Api.Controllers;
+[ApiController]
 [Route("api/test")]
 public class TestController(TmsDbContext context) : ControllerBase
 {

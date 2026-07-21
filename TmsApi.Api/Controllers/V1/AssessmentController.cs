@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
-
+using Asp.Versioning;
 using TmsApi.Domain.Entities;
 using TmsApi.Application.DTOs;
 using TmsApi.Application.Interfaces;
 using TmsApi.Infrastructure.Persistence;
-namespace TmsApi.Api.Controllers;
+namespace TmsApi.Api.Controllers.V1;
+
 [ApiController]
-[Route("/api")]
+[Route("api/v{version:apiVersion}")]
+[ApiVersion("1.0")]
 [Tags("Assessments")]
 public class AssessmentController(
     IAssessmentService _assessmentService,
