@@ -16,6 +16,7 @@ using FluentValidation;
 using TmsApi.Application.Enrollments.Commands;  // Resolves handlers and validators
 using TmsApi.Application.Behaviors;            // Resolves LoggingBehavior and ValidationBehavior
 using TmsApi.Api.ExceptionHandlers;            // Resolves GlobalExceptionHandler
+using Microsoft.Extensions.Caching.Hybrid;
 var builder = WebApplication.CreateBuilder(args);
 
 // --- 1. SERVICES (BUILDER SECTION) ---
@@ -30,6 +31,17 @@ builder.Services.AddOpenApi("v1", options =>
 builder.Services.AddOpenApi("v2", options =>
 {
     options.ShouldInclude = description => description.GroupName == "v2";
+});
+
+
+// session 7: HybridCache Registration
+builder.Services.AddHybridCache(options =>
+{
+    options.DefaultEntryOptions = new HybridCacheEntryOptions
+    {
+        Expiration = TimeSpan.FromMinutes(10),
+        LocalCacheExpiration = TimeSpan.FromMinutes(2)
+    };
 });
 
 

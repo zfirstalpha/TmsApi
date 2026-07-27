@@ -203,4 +203,11 @@ public async Task<CourseResponseDto?> GetByIdAsync(int id, CancellationToken ct)
         .Include(c => c.Enrollments)
         .FirstOrDefaultAsync(c => c.Code == code, ct);
 }
+public async Task<List<Course>> GetAllAsync(CancellationToken ct)
+{
+    return await _context.Courses
+        .Include(c => c.Enrollments)
+        .AsNoTracking()
+        .ToListAsync(ct);
+}
 }
