@@ -47,8 +47,6 @@ builder.Services.AddHybridCache(options =>
         LocalCacheExpiration = TimeSpan.FromMinutes(2)
     };
 });
-
-
 // Register health check dependencies
 builder.Services.AddHealthChecks();
 
