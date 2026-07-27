@@ -1,51 +1,50 @@
-// using Asp.Versioning;
 // using Microsoft.AspNetCore.Mvc;
-// using Microsoft.EntityFrameworkCore;
-// using TmsApi.Infrastructure.Persistence;
+// using TmsApi.DTOs; // adjust to TmsApi.Application.DTOs if needed
+// using TmsApi.Services; // adjust to TmsApi.Application.Interfaces if needed
+// using TmsApi.Application.Interfaces;
+
 // namespace TmsApi.Api.Controllers.V1;
 
 // [ApiController]
-// [Route("api/v{version:apiVersion}/courses")]
-// [ApiVersion("1.0")]
-// public class CoursesController(TmsDbContext context) : ControllerBase
+// [Route("api/courses")] // or versioned path depending on your routing setup
+// public class CoursesController(
+//     ICourseService courseService, 
+//     ICachedCourseService cachedCourseService,
+//     LinkGenerator linkGenerator) : ControllerBase
 // {
-//     [HttpGet]
-//     public async Task<IActionResult> GetCourses(
-//         [FromQuery] int page = 1,
-//         [FromQuery] int pageSize = 20,
-//         CancellationToken ct = default)
+//     [HttpPost]
+//     public async Task<IActionResult> CreateCourse(CreateCourseRequest request, CancellationToken ct)
 //     {
-//         page = Math.Max(1, page);
-//         pageSize = Math.Clamp(pageSize, 1, 50);
-
-//         var baseQuery = context.Courses.AsNoTracking();
-//         var totalCount = await baseQuery.CountAsync(ct);
-
-//         var items = await baseQuery
-//             .OrderBy(c => c.Title)
-//             .Skip((page - 1) * pageSize)
-//             .Take(pageSize)
-//             .Select(c => new
-//             {
-//                 c.Id,
-//                 c.Code,
-//                 c.Title,
-//                 MaxCapacity = c.Capacity, // Maps c.Capacity to the client's expected "MaxCapacity" field
-//                 EnrollmentCount = c.Enrollments.Count
-//             })
-//             .ToListAsync(ct);
-
-//         var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
-
-//         return Ok(new
+//         if (await courseService.CodeExistsAsync(request.Code, ct))
 //         {
-//             items,
-//             totalCount,
-//             page,
-//             pageSize,
-//             totalPages,
-//             hasNext = page < totalPages,
-//             hasPrevious = page > 1
-//         });
+//             return Conflict(new ProblemDetails { Title = "Course code already exists" });
+//         }
+
+//         var result = await courseService.CreateAsync(request, ct);
+
+//         // Clear the cache so that the new course is visible instantly on next read
+//         await cachedCourseService.InvalidateCourseCacheAsync(ct);
+
+//         return CreatedAtAction(nameof(GetCourseById), new { id = result.Id }, result);
+//     }
+
+//     [HttpDelete("{code}")]
+//     public async Task<IActionResult> Delete(string code, CancellationToken ct)
+//     {
+//         var deleted = await courseService.DeleteAsync(code);
+//         if (!deleted) return NotFound();
+
+//         // Clear the cache so that the deleted course disappears instantly on next read
+//         await cachedCourseService.InvalidateCourseCacheAsync(ct);
+
+//         return NoContent();
+//     }
+
+//     // Keep your legacy GetCourseById helper method below unchanged...
+//     [HttpGet("{id:int}", Name = nameof(GetCourseById))]
+//     public async Task<IActionResult> GetCourseById(int id, CancellationToken ct)
+//     {
+//         var course = await courseService.GetByIdAsync(id, ct);
+//         return course != null ? Ok(course) : NotFound();
 //     }
 // }
