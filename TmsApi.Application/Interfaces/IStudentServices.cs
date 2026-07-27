@@ -1,7 +1,8 @@
 using System.Threading;
 using System.Threading.Tasks;
 using TmsApi.Application.DTOs;
-
+using System.Collections.Generic;
+using TmsApi.Domain.Entities;
 namespace TmsApi.Application.Interfaces;
 
 public interface IStudentService

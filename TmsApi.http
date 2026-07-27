@@ -66,3 +66,13 @@ GET   {{TmsApi_HostAddress}}/api/test/students-admin
 X-Training-User: Training
 Accept: application/json
 Content-Type: application/json
+
+###
+POST    {{TmsApi_HostAddress}}/api/v2/enrollments
+Content-Type: application/json
+
+body
+{
+ "studentId": 1,
+  "courseCode": "CSE-101"
+}

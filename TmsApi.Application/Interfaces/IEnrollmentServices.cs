@@ -1,6 +1,9 @@
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TmsApi.Application.DTOs;
+using System.Collections.Generic;
+using TmsApi.Domain.Entities;
 
 namespace TmsApi.Application.Interfaces;
 public interface IEnrollmentService
@@ -17,4 +20,7 @@ public interface IEnrollmentService
         CancellationToken ct
     );
     Task<bool> DeleteAsync(int id);
+    Task<bool> ExistsAsync(int studentId, string courseCode, CancellationToken ct);
+Task AddAsync(Enrollment enrollment, CancellationToken ct);
+Task<IEnumerable<Enrollment>> GetByStudentIdAsync(int studentId, CancellationToken ct);
 }
