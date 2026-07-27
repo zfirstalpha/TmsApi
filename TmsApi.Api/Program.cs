@@ -44,6 +44,8 @@ builder.Services.AddHybridCache(options =>
     };
 });
 
+// Register Cached Course Service
+builder.Services.AddScoped<ICachedCourseService, CachedCourseService>();
 
 // Register MediatR and automatically scan the Application layer for handlers
 builder.Services.AddMediatR(cfg =>
