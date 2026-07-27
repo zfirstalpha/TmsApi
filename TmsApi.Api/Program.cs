@@ -17,6 +17,10 @@ using TmsApi.Application.Enrollments.Commands;  // Resolves handlers and validat
 using TmsApi.Application.Behaviors;            // Resolves LoggingBehavior and ValidationBehavior
 using TmsApi.Api.ExceptionHandlers;            // Resolves GlobalExceptionHandler
 using Microsoft.Extensions.Caching.Hybrid;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
+using TmsApi.Api.RateLimiting;
+using Microsoft.AspNetCore.Mvc;
 var builder = WebApplication.CreateBuilder(args);
 
 // --- 1. SERVICES (BUILDER SECTION) ---
@@ -41,6 +45,99 @@ builder.Services.AddHybridCache(options =>
     {
         Expiration = TimeSpan.FromMinutes(10),
         LocalCacheExpiration = TimeSpan.FromMinutes(2)
+    };
+});
+
+
+// Register health check dependencies
+builder.Services.AddHealthChecks();
+
+
+// Exercise 4: Global, Concurrency, and Search Rate Limiter Configuration
+builder.Services.AddRateLimiter(options =>
+{
+    // Default Global Partitioned Token Bucket Policy
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+    {
+        var (partitionKey, tier) = ApiKeyResolver.Resolve(httpContext);
+
+        return tier switch
+        {
+            // Paid Tier: high capacity, fast replenishment
+            ApiKeyTier.Paid => RateLimitPartition.GetTokenBucketLimiter(
+                partitionKey: $"paid:{partitionKey}",
+                factory: _ => new TokenBucketRateLimiterOptions
+                {
+                    TokenLimit = 200,
+                    TokensPerPeriod = 100,
+                    ReplenishmentPeriod = TimeSpan.FromSeconds(10),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                }),
+
+            // Free Tier: moderate limits
+            ApiKeyTier.Free => RateLimitPartition.GetTokenBucketLimiter(
+                partitionKey: $"free:{partitionKey}",
+                factory: _ => new TokenBucketRateLimiterOptions
+                {
+                    TokenLimit = 30,
+                    TokensPerPeriod = 10,
+                    ReplenishmentPeriod = TimeSpan.FromSeconds(10),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                }),
+
+            // Anonymous Tier: tightly capped
+            _ => RateLimitPartition.GetTokenBucketLimiter(
+                partitionKey: $"anon:{partitionKey}",
+                factory: _ => new TokenBucketRateLimiterOptions
+                {
+                    TokenLimit = 10,
+                    TokensPerPeriod = 5,
+                    ReplenishmentPeriod = TimeSpan.FromSeconds(10),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                })
+        };
+    });
+
+    // Concurrency Limiter for expensive operations
+    options.AddConcurrencyLimiter("transcripts", opt =>
+    {
+        opt.PermitLimit = 5; // Max 5 simultaneous transcript generations in flight
+        opt.QueueLimit = 20; // Queue up to 20 requests if full
+        opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+    });
+
+    // Custom Token Bucket for course search
+    options.AddTokenBucketLimiter("search", opt =>
+    {
+        opt.TokenLimit = 10;
+        opt.TokensPerPeriod = 5;
+        opt.ReplenishmentPeriod = TimeSpan.FromSeconds(10);
+        opt.QueueLimit = 2;
+    });
+
+    // Custom 429 Too Many Requests response (ProblemDetails compliance)
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, ct) =>
+    {
+        var retryAfter = "10";
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var ts))
+        {
+            retryAfter = ((int)ts.TotalSeconds).ToString();
+        }
+
+        context.HttpContext.Response.Headers.RetryAfter = retryAfter;
+        context.HttpContext.Response.ContentType = "application/problem+json";
+
+        await context.HttpContext.Response.WriteAsJsonAsync(new ProblemDetails
+        {
+            Title = "Rate limit exceeded",
+            Detail = $"Too many requests. Retry after {retryAfter} seconds.",
+            Status = StatusCodes.Status429TooManyRequests,
+            Type = "https://localhost:5029/errors/rate_limit_exceeded"
+        }, ct);
     };
 });
 
@@ -130,7 +227,7 @@ app.UseStatusCodePages(); //( Exercise 6 TODO 3) Turns 404s into JSON ProblemDet
 
 app.UseHttpsRedirection();
 app.UseRouting();
-
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -155,7 +252,8 @@ app.UseMiddleware<V1DeprecationMiddleware>();
 // 4. Map Controllers (Exercise 5)
 app.MapControllers();
 
-
+app.MapHealthChecks("/health/live").DisableRateLimiting();
+app.MapHealthChecks("/health/ready").DisableRateLimiting();
 
 
 // Seed test data at startup

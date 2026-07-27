@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using TmsApi.Application.Interfaces;
+using Microsoft.AspNetCore.RateLimiting;
+using TmsApi.Application.DTOs;
 
 namespace TmsApi.Api.Controllers.V2;
 
@@ -58,4 +60,12 @@ public class CoursesController(ICachedCourseService cachedCourseService) : Contr
             }
         });
     }
+    [HttpGet("search")]
+[EnableRateLimiting("search")]
+public async Task<IActionResult> SearchCourses(
+    [FromQuery] string? term, CancellationToken ct)
+{
+    // Stub: Returns an empty list for now so you can verify the "search" policy.
+    return Ok(new List<CourseResponseDto>());
+}
 }
