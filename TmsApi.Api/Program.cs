@@ -23,6 +23,18 @@ using TmsApi.Api.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 var builder = WebApplication.CreateBuilder(args);
 
+
+
+// Register CORS policy to trust my Angular client
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAngular", policy =>
+        policy.WithOrigins("http://localhost:4200")
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
+
+
 // --- 1. SERVICES (BUILDER SECTION) ---
 
 builder.Services.AddProblemDetails(); // Required for Exercise 6
@@ -225,6 +237,10 @@ app.UseStatusCodePages(); //( Exercise 6 TODO 3) Turns 404s into JSON ProblemDet
 
 app.UseHttpsRedirection();
 app.UseRouting();
+
+// Allow Angular requests
+app.UseCors("AllowAngular");
+
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
