@@ -204,7 +204,7 @@ public class StudentService(ILogger<StudentService> _logger, TmsDbContext _conte
     }
     public async Task<bool> StudentExists(int studentId, CancellationToken ct)
     {
-        var student = GetByIdAsync(studentId, ct);
+        var student = await GetByIdAsync(studentId, ct);
         if (student == null)
             return false;
 
