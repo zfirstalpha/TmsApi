@@ -96,4 +96,27 @@ public class EnrollmentsController(IMediator mediator, IEnrollmentService enroll
 
         return NoContent();
     }
+
+    // POST /api/v2/enrollments/{id}/reject
+    [HttpPost("{id}/reject")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [EndpointSummary("Reject an enrollment request (V2 Queue)")]
+    public async Task<IActionResult> Reject(string id, CancellationToken ct)
+    {
+        if (!int.TryParse(id, out var intId))
+        {
+            return BadRequest("Invalid ID format");
+        }
+
+        // Call the service layer to execute the database modification
+        var success = await enrollmentService.RejectEnrollmentAsync(intId, ct);
+        if (!success)
+        {
+            return NotFound();
+        }
+
+        return NoContent();
+    }
 }

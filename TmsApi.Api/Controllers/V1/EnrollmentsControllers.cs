@@ -61,6 +61,20 @@ public class EnrollmentsController(
         if (!student)
             return NotFound();
 
+        var enrollmentExists = await _enrollmentService.EnrollmentExistsAsync(request.StudentId, courseId, ct);
+        if (enrollmentExists)
+        {
+            return Conflict(
+                new ProblemDetails
+                {
+                    Title = "Student already enrolled",
+                    Detail =
+                        $"Student with ID '{request.StudentId}' is already enrolled in course '{course.Title}'.",
+                    Status = StatusCodes.Status409Conflict,
+                }
+            );
+        }
+
         var result = await _enrollmentService.CreateAsync(courseId, request, ct);
         return CreatedAtAction(nameof(GetEnrollment), new { courseId, id = result.Id }, result);
     }
@@ -74,7 +88,7 @@ public class EnrollmentsController(
     )]
     public async Task<IActionResult> GetCourseEnrollments(
         int courseId,
-        PagedRequest request,
+        [FromQuery] PagedRequest request,
         CancellationToken ct
     )
     {

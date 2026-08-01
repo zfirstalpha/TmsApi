@@ -102,26 +102,31 @@ public class EnrollmentService(TmsDbContext _context, ILogger<EnrollmentService>
     }
 
     public async Task<bool> ExistsAsync(int studentId, string courseCode, CancellationToken ct)
-{
-    return await _context.Enrollments
-        .AnyAsync(e => e.StudentId == studentId && e.Course.Code == courseCode, ct);
-}
+    {
+        return await _context.Enrollments
+            .AnyAsync(e => e.StudentId == studentId && e.Course.Code == courseCode, ct);
+    }
+    public async Task<bool> EnrollmentExistsAsync(int studentId, int courseId, CancellationToken ct)
+    {
+        return await _context.Enrollments
+            .AnyAsync(e => e.StudentId == studentId && e.CourseId == courseId, ct);
+    }
 
-public async Task AddAsync(Enrollment enrollment, CancellationToken ct)
-{
-    _context.Enrollments.Add(enrollment);
-    await _context.SaveChangesAsync(ct);
-}
+    public async Task AddAsync(Enrollment enrollment, CancellationToken ct)
+    {
+        _context.Enrollments.Add(enrollment);
+        await _context.SaveChangesAsync(ct);
+    }
 
-public async Task<IEnumerable<Enrollment>> GetByStudentIdAsync(int studentId, CancellationToken ct)
-{
-    return await _context.Enrollments
-        .AsNoTracking()
-        .Include(e => e.Course)
-        .Where(e => e.StudentId == studentId)
-        .ToListAsync(ct);
-}
-// M9: Get all enrollments projected into the secure Queue DTO
+    public async Task<IEnumerable<Enrollment>> GetByStudentIdAsync(int studentId, CancellationToken ct)
+    {
+        return await _context.Enrollments
+            .AsNoTracking()
+            .Include(e => e.Course)
+            .Where(e => e.StudentId == studentId)
+            .ToListAsync(ct);
+    }
+    // M9: Get all enrollments projected into the secure Queue DTO
     public async Task<IEnumerable<EnrollmentQueueResponseDto>> GetEnrollmentQueueAsync(CancellationToken ct)
     {
         return await _context.Enrollments
@@ -150,6 +155,18 @@ public async Task<IEnumerable<Enrollment>> GetByStudentIdAsync(int studentId, Ca
         }
 
         enrollment.Status = "Approved";
+        await _context.SaveChangesAsync(ct);
+        return true;
+    }
+    public async Task<bool> RejectEnrollmentAsync(int id, CancellationToken ct)
+    {
+        var enrollment = await _context.Enrollments.FirstOrDefaultAsync(e => e.Id == id, ct);
+        if (enrollment == null)
+        {
+            return false;
+        }
+
+        enrollment.Status = "Rejected";
         await _context.SaveChangesAsync(ct);
         return true;
     }
