@@ -121,6 +121,38 @@ public async Task<IEnumerable<Enrollment>> GetByStudentIdAsync(int studentId, Ca
         .Where(e => e.StudentId == studentId)
         .ToListAsync(ct);
 }
+// M9: Get all enrollments projected into the secure Queue DTO
+    public async Task<IEnumerable<EnrollmentQueueResponseDto>> GetEnrollmentQueueAsync(CancellationToken ct)
+    {
+        return await _context.Enrollments
+            .Include(e => e.Student)
+            .Include(e => e.Course)
+            .AsNoTracking()
+            .Select(e => new EnrollmentQueueResponseDto(
+                e.Id.ToString(),
+                e.StudentId,
+                e.Student.Name,
+                e.CourseId,
+                e.Course.Title,
+                e.Status,
+                e.EnrolledAt
+            ))
+            .ToListAsync(ct);
+    }
+
+    // M9: Approve a specific pending registration
+    public async Task<bool> ApproveEnrollmentAsync(int id, CancellationToken ct)
+    {
+        var enrollment = await _context.Enrollments.FirstOrDefaultAsync(e => e.Id == id, ct);
+        if (enrollment == null)
+        {
+            return false;
+        }
+
+        enrollment.Status = "Approved";
+        await _context.SaveChangesAsync(ct);
+        return true;
+    }
 }
 
 public class TmsDatabaseException(string message) : Exception(message);
