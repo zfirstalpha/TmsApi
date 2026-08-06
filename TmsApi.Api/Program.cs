@@ -21,6 +21,10 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using TmsApi.Api.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
+using System.Threading.Channels;
+using TmsApi.Application.Transcripts;
+using TmsApi.Infrastructure.Transcripts;
+using TmsApi.Infrastructure.Workers;
 var builder = WebApplication.CreateBuilder(args);
 
 
@@ -34,6 +38,16 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod());
 });
 
+// Exercise 5: Status Store, Bounded Channel, and Background Hosted Worker
+builder.Services.AddSingleton<ITranscriptStatusStore, InMemoryTranscriptStatusStore>();
+
+builder.Services.AddSingleton(Channel.CreateBounded<TranscriptRequest>(
+    new BoundedChannelOptions(100)
+    {
+        FullMode = BoundedChannelFullMode.Wait
+    }));
+
+builder.Services.AddHostedService<TranscriptWorker>();
 
 // --- 1. SERVICES (BUILDER SECTION) ---
 
