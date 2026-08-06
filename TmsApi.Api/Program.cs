@@ -25,6 +25,9 @@ using System.Threading.Channels;
 using TmsApi.Application.Transcripts;
 using TmsApi.Infrastructure.Transcripts;
 using TmsApi.Infrastructure.Workers;
+using TmsApi.Api.Hubs;
+using TmsApi.Application.Notifications;
+using TmsApi.Api.Notifications;
 var builder = WebApplication.CreateBuilder(args);
 
 
@@ -48,6 +51,12 @@ builder.Services.AddSingleton(Channel.CreateBounded<TranscriptRequest>(
     }));
 
 builder.Services.AddHostedService<TranscriptWorker>();
+
+// Exercise 6: SignalR and Real-time Notifications
+builder.Services.AddSignalR();
+
+builder.Services.AddSingleton<ITranscriptNotificationService, SignalRTranscriptNotificationService>();
+
 
 // --- 1. SERVICES (BUILDER SECTION) ---
 
@@ -276,6 +285,9 @@ if (app.Environment.IsDevelopment())
 }
 // Register the V1 Deprecation header injector
 app.UseMiddleware<V1DeprecationMiddleware>();
+app.MapHub<TmsHub>("/hubs/tms");
+
+app.MapControllers();
 
 // 4. Map Controllers (Exercise 5)
 app.MapControllers();
