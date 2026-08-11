@@ -247,6 +247,25 @@ builder.Host.UseDefaultServiceProvider(options =>
 //     .AddScheme<AuthenticationSchemeOptions, TrainingAuthHandler>("Training", null);
 // builder.Services.AddAuthorization();
 
+
+
+// Load allowed origins from appsettings.Development.json
+var allowedOrigins = builder.Configuration
+    .GetSection("AllowedOrigins").Get<string[]>()
+    ?? ["http://localhost:4200"];
+
+// Register the named CORS policy
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("TmsClient", policy =>
+    {
+        policy.WithOrigins(allowedOrigins)
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials() // Required for HttpOnly authentication cookies
+              .SetPreflightMaxAge(TimeSpan.FromMinutes(10));
+    });
+});
 var app = builder.Build();
 
 // --- 2. MIDDLEWARE PIPELINE (ORDER MATTERS) ---
@@ -261,8 +280,12 @@ app.UseStatusCodePages(); //( Exercise 6 TODO 3) Turns 404s into JSON ProblemDet
 app.UseHttpsRedirection();
 app.UseRouting();
 
-// Allow Angular requests
-app.UseCors("AllowAngular");
+// // Allow Angular requests
+// app.UseCors("AllowAngular");
+// CRITICAL: Middleware order matters!
+// UseRouting -> UseCors -> UseAuthentication -> UseAuthorization
+app.UseCors("TmsClient");
+
 
 app.UseRateLimiter();
 app.UseAuthentication();
