@@ -340,7 +340,7 @@ if (app.Environment.IsDevelopment())
 }
 // Register the V1 Deprecation header injector
 app.UseMiddleware<V1DeprecationMiddleware>();
-app.MapHub<TmsHub>("/hubs/tms");
+app.MapHub<TmsHub>("/hubs/tms").RequireCors("TmsClient");
 
 app.MapControllers();
 
