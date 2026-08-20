@@ -6,16 +6,23 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using TmsApi.Infrastructure.Identity;
 using TmsApi.Application.DTOs;
+using TmsApi.Domain.Entities;
+using TmsApi.Infrastructure.Services;
+using TmsApi.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
 namespace TmsApi.Api.Controllers.V1;
 
 [ApiController]
 [Route("api/v{version:apiVersion}/auth")]
 public class AuthController(
     UserManager<TmsUser> userManager,
-    RoleManager<IdentityRole> roleManager) : ControllerBase
+    RoleManager<IdentityRole> roleManager,
+    TmsDbContext context,
+    TokenService tokenService) : ControllerBase
 {
     
-
+//registration
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequestDto request)
     {
@@ -52,7 +59,7 @@ public class AuthController(
     }
 
     
-
+//login
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto request)
     {
@@ -82,14 +89,102 @@ public class AuthController(
         // Reset failed attempt counter on successful login [6]
         await userManager.ResetAccessFailedCountAsync(user);
 
+        // return Ok(new
+        // {
+        //     userId = user.Id,
+        //     email = user.Email,
+        //     firstName = user.FirstName,
+        //     lastName = user.LastName
+        // });
+
+        // Generate JWT Access Token (15 minutes) [5]
+
+        var roles = await userManager.GetRolesAsync(user);
+        var accessToken = tokenService.GenerateJwt(user,roles);
+
+        // Issue Initial Refresh Token (7 days) [5]
+        var refreshToken = new RefreshToken
+        {
+            Token = Guid.NewGuid().ToString("N"),
+            UserId = user.Id,
+            ExpiresAt = DateTime.UtcNow.AddDays(7),
+            IsUsed = false,
+            IsRevoked = false
+        };
+
+        context.RefreshTokens.Add(refreshToken);
+        await context.SaveChangesAsync();
+
         return Ok(new
         {
-            userId = user.Id,
-            email = user.Email,
-            firstName = user.FirstName,
-            lastName = user.LastName
+            accessToken,
+            refreshToken = refreshToken.Token
         });
     }
+
+
+//refresh 
+         [HttpPost("refresh")]
+    public async Task<IActionResult> Refresh([FromBody] RefreshRequest request)
+    {
+        var storedToken = await context.RefreshTokens
+            .FirstOrDefaultAsync(rt => rt.Token == request.RefreshToken);
+
+        if (storedToken == null)
+        {
+            return Unauthorized(new { detail = "Invalid refresh token." });
+        }
+
+        // THEFT DETECTION: If an ALREADY-USED token is submitted, revoke ALL tokens for this user! [6]
+        if (storedToken.IsUsed)
+        {
+            var userTokens = await context.RefreshTokens
+                .Where(rt => rt.UserId == storedToken.UserId)
+                .ToListAsync();
+
+            foreach (var t in userTokens)
+            {
+                t.IsRevoked = true;
+            }
+
+            await context.SaveChangesAsync();
+            return Unauthorized(new { detail = "Token theft detected. All user sessions revoked." });
+        }
+
+        if (storedToken.IsRevoked || storedToken.ExpiresAt < DateTime.UtcNow)
+        {
+            return Unauthorized(new { detail = "Refresh token expired or revoked." });
+        }
+
+        // Mark current token as used (single-use rotation rule) [6]
+        storedToken.IsUsed = true;
+
+        // Issue brand-new Refresh Token pair [6]
+        var newRefreshToken = new RefreshToken
+        {
+            Token = Guid.NewGuid().ToString("N"),
+            UserId = storedToken.UserId,
+            ExpiresAt = DateTime.UtcNow.AddDays(7),
+            IsUsed = false,
+            IsRevoked = false
+        };
+
+        context.RefreshTokens.Add(newRefreshToken);
+        await context.SaveChangesAsync();
+
+        var user = await userManager.FindByIdAsync(storedToken.UserId);
+        var roles = await userManager.GetRolesAsync(user!);
+        var newAccessToken = tokenService.GenerateJwt(user!, roles);
+
+        return Ok(new
+        {
+            accessToken = newAccessToken,
+            refreshToken = newRefreshToken.Token
+        });
+    }
+
+
+//me        
 
      [HttpGet("me")]
     public IActionResult GetCurrentUser()
