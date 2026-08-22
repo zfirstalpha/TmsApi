@@ -53,7 +53,7 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
 
     // GET /api/courses
     [HttpGet]
-    [AllowAnonymous]
+    [Authorize(Roles = "Instructor,Admin")]
      [ProducesResponseType(typeof(PagedResponse<CourseResponseDto>), StatusCodes.Status200OK)]
     [EndpointSummary("List courses with pagination")]
     [EndpointDescription(
