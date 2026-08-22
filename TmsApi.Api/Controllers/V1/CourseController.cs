@@ -4,6 +4,8 @@ using TmsApi.Application.DTOs;
 using TmsApi.Application.Interfaces;
 using TmsApi.Infrastructure.Persistence;
 using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
+using TmsApi.Api.Authorization;
 namespace TmsApi.Api.Controllers.V1;
 
 [ApiController]
@@ -12,10 +14,11 @@ namespace TmsApi.Api.Controllers.V1;
 [Tags("Courses")]
 [Produces("application/json")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-public class CoursesController(ICourseService _courseService, LinkGenerator linkGenerator)
+public class CoursesController(ICourseService _courseService, LinkGenerator linkGenerator,IAuthorizationService authorizationService)
     : ControllerBase
 {
    [HttpPost]
+   [Authorize(Roles = "Instructor,Admin")] // Only Instructors and Admins can access
     [ProducesResponseType(typeof(CourseResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -50,6 +53,7 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
 
     // GET /api/courses
     [HttpGet]
+    [AllowAnonymous]
      [ProducesResponseType(typeof(PagedResponse<CourseResponseDto>), StatusCodes.Status200OK)]
     [EndpointSummary("List courses with pagination")]
     [EndpointDescription(
@@ -66,6 +70,7 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
 
   //GET /api/courses/id
 [HttpGet("{id:int}", Name = nameof(GetCourseById))]
+[AllowAnonymous]
 [ProducesResponseType(typeof(CourseDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [EndpointSummary("Get course by ID")]
@@ -167,6 +172,7 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
 
      // DELETE /api/courses/{code}
     [HttpDelete("{code}")]
+    [Authorize(Roles = "Instructor,Admin")] // Only Instructors and Admins can access
     [ProducesResponseType(typeof(EnrollmentResponseDto), StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [EndpointSummary("Delete course by course code")]
@@ -178,6 +184,7 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
 
     // GET /api/courses/top-by-enrollment
     [HttpGet("top-by-enrollment")]
+    [AllowAnonymous]
      [ProducesResponseType(typeof(EnrollmentResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [EndpointSummary("Get top courses by enrollment.")]
@@ -186,6 +193,25 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
         var topCourses = await _courseService.GetTopCoursesByEnrollmentAsync(topCount);
         return Ok(topCourses);
     }
+//update course
+[HttpPut("{id:int}")]
+[Authorize(Roles = "Instructor,Admin")] // Only Instructors and Admins can access
+    public async Task<IActionResult> UpdateCourse(int id, [FromBody] UpdateCourseRequest request, CancellationToken ct)
+    {
+        var course = await _courseService.GetByIdAsync(id, ct);
+        if (course == null) return NotFound();
+
+        // Enforce resource ownership policy
+        var authResult = await authorizationService.AuthorizeAsync(User, course, "CanEditCourse");
+        if (!authResult.Succeeded)
+        {
+            return Forbid(); // 403 Forbidden when caller doesn't own the course
+        }
+
+        // Proceed with update...
+        return NoContent();
+    }
+
 }
 
 

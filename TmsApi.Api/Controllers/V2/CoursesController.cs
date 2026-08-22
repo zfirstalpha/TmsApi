@@ -7,7 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 using TmsApi.Application.Interfaces;
 using Microsoft.AspNetCore.RateLimiting;
 using TmsApi.Application.DTOs;
-
+using Microsoft.AspNetCore.Authorization;
+using TmsApi.Api.Authorization;
 namespace TmsApi.Api.Controllers.V2;
 
 [ApiController]
