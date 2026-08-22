@@ -14,7 +14,7 @@ namespace TmsApi.Api.Controllers.V1;
 [Tags("Courses")]
 [Produces("application/json")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-public class CoursesController(ICourseService _courseService, LinkGenerator linkGenerator,IAuthorizationService authorizationService)
+public class CoursesController(ICourseService _courseService, LinkGenerator linkGenerator,IAuthorizationService authorizationService,ICachedCourseService cachedCourseService)
     : ControllerBase
 {
    [HttpPost]
@@ -193,23 +193,43 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
         var topCourses = await _courseService.GetTopCoursesByEnrollmentAsync(topCount);
         return Ok(topCourses);
     }
-//update course
-[HttpPut("{id:int}")]
-[Authorize(Roles = "Instructor,Admin")] // Only Instructors and Admins can access
-    public async Task<IActionResult> UpdateCourse(int id, [FromBody] UpdateCourseRequest request, CancellationToken ct)
+ // PUT /api/courses/{id}
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = "Instructor,Admin")]
+    [ProducesResponseType(typeof(CourseResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [EndpointSummary("Update a course by ID")]
+    public async Task<IActionResult> UpdateCourse(
+        int id, 
+        [FromBody] UpdateCourseRequest request, 
+        CancellationToken ct)
     {
-        var course = await _courseService.GetByIdAsync(id, ct);
-        if (course == null) return NotFound();
-
-        // Enforce resource ownership policy
-        var authResult = await authorizationService.AuthorizeAsync(User, course, "CanEditCourse");
-        if (!authResult.Succeeded)
+        // 1. Fetch domain entity for resource-based authorization check
+        var courseEntity = await _courseService.GetEntityByIdAsync(id, ct);
+        if (courseEntity == null)
         {
-            return Forbid(); // 403 Forbidden when caller doesn't own the course
+            return NotFound(new ProblemDetails { Detail = $"Course with ID {id} was not found." });
         }
 
-        // Proceed with update...
-        return NoContent();
+        // 2. Enforce resource ownership policy (CourseInstructorHandler)
+        var authResult = await authorizationService.AuthorizeAsync(User, courseEntity, "CanEditCourse");
+        if (!authResult.Succeeded)
+        {
+            return Forbid(); // Returns 403 Forbidden if instructor does not own the course
+        }
+
+        // 3. Execute the database update
+        var updatedCourse = await _courseService.UpdateAsync(id, request, ct);
+        if (updatedCourse == null)
+        {
+            return NotFound();
+        }
+
+        // 4. Invalidate HybridCache so frontend Angular clients fetch fresh data immediately
+        await cachedCourseService.InvalidateCourseCacheAsync(ct);
+
+        return Ok(updatedCourse);
     }
 
 }

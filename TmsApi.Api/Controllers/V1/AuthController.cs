@@ -10,7 +10,8 @@ using TmsApi.Domain.Entities;
 using TmsApi.Infrastructure.Services;
 using TmsApi.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 namespace TmsApi.Api.Controllers.V1;
 
 [ApiController]
@@ -186,16 +187,38 @@ public class AuthController(
 
 //me        
 
-     [HttpGet("me")]
-    public IActionResult GetCurrentUser()
+    // GET /api/v1/auth/me
+    [HttpGet("me")]
+    [Authorize] // Requires a valid JWT Bearer token in the Authorization header
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [EndpointSummary("Get current authenticated user profile")]
+    public async Task<IActionResult> GetCurrentUser()
     {
-        // Inspect HttpOnly cookie attached automatically by the browser on cross-origin requests
-        if (Request.Cookies.TryGetValue("tms_auth", out _))
+        // Extract User ID safely from JWT claims
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        
+        if (string.IsNullOrEmpty(userId))
         {
-            return Ok(new UserProfileDto("System Admin", "Admin"));
+            return Unauthorized(new { detail = "Invalid or missing token claims." });
         }
 
-        return Unauthorized(new { detail = "Session expired or missing authentication cookie." });
-    }
+        var user = await userManager.FindByIdAsync(userId);
+        if (user == null)
+        {
+            return NotFound(new { detail = "User profile not found." });
+        }
 
+        var roles = await userManager.GetRolesAsync(user);
+
+        return Ok(new
+        {
+            userId = user.Id,
+            email = user.Email,
+            firstName = user.FirstName,
+            lastName = user.LastName,
+            department = user.Department,
+            roles = roles
+        });
+    }
 }

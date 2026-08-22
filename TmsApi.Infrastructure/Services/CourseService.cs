@@ -210,4 +210,40 @@ public async Task<List<Course>> GetAllAsync(CancellationToken ct)
         .AsNoTracking()
         .ToListAsync(ct);
 }
+
+public async Task<Course?> GetEntityByIdAsync(int id, CancellationToken ct)
+    {
+        return await _context.Courses.FirstOrDefaultAsync(c => c.Id == id, ct);
+    }
+
+ public async Task<CourseResponseDto?> UpdateAsync(int id, UpdateCourseRequest request, CancellationToken ct)
+    {
+        var course = await _context.Courses
+            .Include(c => c.Enrollments)
+            .FirstOrDefaultAsync(c => c.Id == id, ct);
+
+        if (course == null)
+            return null;
+
+        // Update properties
+        course.Title = request.Title;
+        course.Capacity = request.Capacity;
+        if (request.InstructorId != null)
+        {
+            course.InstructorId = request.InstructorId;
+        }
+
+        // Save changes to PostgreSQL
+        await _context.SaveChangesAsync(ct);
+
+        _logger.LogInformation("Updated Course ID {CourseId} title to '{Title}'", id, course.Title);
+
+        return new CourseResponseDto(
+            course.Id,
+            course.Code,
+            course.Title,
+            course.Capacity,
+            course.Enrollments.Count
+        );
+    }
 }
