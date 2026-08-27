@@ -11,6 +11,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TmsApi.Infrastructure", "Tm
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TmsApi.Api", "TmsApi.Api\TmsApi.Api.csproj", "{4F592C04-EDB7-428A-B462-527885878BCE}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TmsApi.Tests", "TmsApi.Tests\TmsApi.Tests.csproj", "{3905AE45-1531-4197-AD16-D91A54E4DFD8}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -69,6 +71,18 @@ Global
 		{4F592C04-EDB7-428A-B462-527885878BCE}.Release|x64.Build.0 = Release|Any CPU
 		{4F592C04-EDB7-428A-B462-527885878BCE}.Release|x86.ActiveCfg = Release|Any CPU
 		{4F592C04-EDB7-428A-B462-527885878BCE}.Release|x86.Build.0 = Release|Any CPU
+		{3905AE45-1531-4197-AD16-D91A54E4DFD8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3905AE45-1531-4197-AD16-D91A54E4DFD8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3905AE45-1531-4197-AD16-D91A54E4DFD8}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{3905AE45-1531-4197-AD16-D91A54E4DFD8}.Debug|x64.Build.0 = Debug|Any CPU
+		{3905AE45-1531-4197-AD16-D91A54E4DFD8}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{3905AE45-1531-4197-AD16-D91A54E4DFD8}.Debug|x86.Build.0 = Debug|Any CPU
+		{3905AE45-1531-4197-AD16-D91A54E4DFD8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3905AE45-1531-4197-AD16-D91A54E4DFD8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3905AE45-1531-4197-AD16-D91A54E4DFD8}.Release|x64.ActiveCfg = Release|Any CPU
+		{3905AE45-1531-4197-AD16-D91A54E4DFD8}.Release|x64.Build.0 = Release|Any CPU
+		{3905AE45-1531-4197-AD16-D91A54E4DFD8}.Release|x86.ActiveCfg = Release|Any CPU
+		{3905AE45-1531-4197-AD16-D91A54E4DFD8}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
