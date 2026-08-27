@@ -6,7 +6,9 @@ using TmsApi.Application.DTOs;
 using TmsApi.Application.Interfaces;
 using TmsApi.Infrastructure.Persistence;
 using Asp.Versioning;
-
+using TmsApi.Application.Hubs;
+using TmsApi.Api.Hubs;
+using Microsoft.AspNetCore.SignalR;
 namespace TmsApi.Api.Controllers.V1;
 
 [ApiController]
@@ -18,7 +20,8 @@ namespace TmsApi.Api.Controllers.V1;
 public class EnrollmentsController(
     ICourseService _courseService,
     IStudentService _studentService,
-    IEnrollmentService _enrollmentService
+    IEnrollmentService _enrollmentService,
+    IHubContext<TmsHub,ITmsHubClient> _hubContext
 ) : ControllerBase
 {
      // POST api/courses/{courseId}/enrollments

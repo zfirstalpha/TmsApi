@@ -9,14 +9,18 @@ using TmsApi.Application.Enrollments.Commands;
 using TmsApi.Application.Enrollments.Queries;
 using TmsApi.Application.Interfaces; // For IEnrollmentService
 using TmsApi.Application.DTOs;      // For EnrollmentQueueResponseDto
-
+using TmsApi.Application.Hubs;
+using TmsApi.Api.Hubs;
+using Microsoft.AspNetCore.SignalR;
 [ApiController]
 [Route("api/v{version:apiVersion}/enrollments")]
 [ApiVersion("2.0")]
 [Tags("Enrollments")]
 [Produces("application/json")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-public class EnrollmentsController(IMediator mediator, IEnrollmentService enrollmentService) : ControllerBase
+public class EnrollmentsController(IMediator mediator, IEnrollmentService enrollmentService,
+IHubContext<TmsHub, ITmsHubClient> _hubContext
+) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType(typeof(EnrollmentCreated), StatusCodes.Status201Created)]
@@ -93,6 +97,9 @@ public class EnrollmentsController(IMediator mediator, IEnrollmentService enroll
         {
             return NotFound();
         }
+
+        await _hubContext.Clients.All
+        .ReceiveEnrollmentStatusUpdated(id, "Approved"); 
 
         return NoContent();
     }
