@@ -62,7 +62,8 @@ public class AuthController(
     
 //login
     [HttpPost("login")]
-    public async Task<IActionResult> Login([FromBody] LoginRequestDto request)
+    public async Task<IActionResult> Login([FromBody] LoginRequestDto request,
+    [FromServices] IWebHostEnvironment env)
     {
         var user = await userManager.FindByEmailAsync(request.Email);
         if (user == null)
@@ -115,6 +116,16 @@ public class AuthController(
 
         context.RefreshTokens.Add(refreshToken);
         await context.SaveChangesAsync();
+
+
+Response.Cookies.Append("tms_auth", accessToken, new CookieOptions
+    {
+        HttpOnly = true,
+        Secure = !env.IsDevelopment(), // false in local HTTP dev so browser accepts it
+        SameSite = SameSiteMode.Strict,
+        Expires = DateTimeOffset.UtcNow.AddDays(7)
+    });
+
 
         return Ok(new
         {
@@ -210,7 +221,7 @@ public class AuthController(
         }
 
         var roles = await userManager.GetRolesAsync(user);
-
+        var primaryRole = roles.FirstOrDefault() ?? "Student";
         return Ok(new
         {
             userId = user.Id,
@@ -218,6 +229,7 @@ public class AuthController(
             firstName = user.FirstName,
             lastName = user.LastName,
             department = user.Department,
+            role = primaryRole,
             roles = roles
         });
     }

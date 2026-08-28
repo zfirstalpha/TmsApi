@@ -324,6 +324,19 @@ builder.Services.AddAuthentication(options =>
         IssuerSigningKey = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
     };
+
+
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            if (string.IsNullOrEmpty(context.Token) && context.Request.Cookies.ContainsKey("tms_auth"))
+            {
+                context.Token = context.Request.Cookies["tms_auth"];
+            }
+            return Task.CompletedTask;
+        }
+    };
 });
 
 // Register Resource-Based Authorization Policy
