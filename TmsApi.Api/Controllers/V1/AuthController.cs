@@ -233,4 +233,14 @@ Response.Cookies.Append("tms_auth", accessToken, new CookieOptions
             roles = roles
         });
     }
+
+    [HttpPost("logout")]
+public IActionResult Logout()
+{
+    // Expire and remove the HttpOnly authentication and XSRF cookies
+    Response.Cookies.Delete("tms_auth");
+    Response.Cookies.Delete("XSRF-TOKEN");
+
+    return Ok(new { message = "Logged out successfully." });
+}
 }
