@@ -30,7 +30,7 @@ public class AuthController(
         var existingUser = await userManager.FindByEmailAsync(request.Email);
         if (existingUser != null)
         {
-            // Prevent account enumeration by returning a generic success message [4]
+           
             return Ok(new { message = "Registration request received." });
         }
 
@@ -49,7 +49,7 @@ public class AuthController(
             return BadRequest(new { errors });
         }
 
-        // Ensure requested role exists in database [5]
+        // Ensure requested role exists in database 
         if (!await roleManager.RoleExistsAsync(request.Role))
         {
             await roleManager.CreateAsync(new IdentityRole(request.Role));
@@ -71,7 +71,7 @@ public class AuthController(
             return Unauthorized(new { detail = "Invalid credentials." });
         }
 
-        // Check if account is locked due to brute-force attempts [5]
+        // Check if account is locked due to brute-force attempts 
         if (await userManager.IsLockedOutAsync(user))
         {
             return StatusCode(StatusCodes.Status423Locked, new 
@@ -147,7 +147,7 @@ Response.Cookies.Append("tms_auth", accessToken, new CookieOptions
             return Unauthorized(new { detail = "Invalid refresh token." });
         }
 
-        // THEFT DETECTION: If an ALREADY-USED token is submitted, revoke ALL tokens for this user! [6]
+        // THEFT DETECTION: If an ALREADY-USED token is submitted, revoke ALL tokens for this user!
         if (storedToken.IsUsed)
         {
             var userTokens = await context.RefreshTokens
@@ -168,7 +168,7 @@ Response.Cookies.Append("tms_auth", accessToken, new CookieOptions
             return Unauthorized(new { detail = "Refresh token expired or revoked." });
         }
 
-        // Mark current token as used (single-use rotation rule) [6]
+       
         storedToken.IsUsed = true;
 
         // Issue brand-new Refresh Token pair [6]
