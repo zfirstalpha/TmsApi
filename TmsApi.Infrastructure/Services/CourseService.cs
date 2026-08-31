@@ -6,21 +6,16 @@ using TmsApi.Domain.Entities;
 using TmsApi.Application.DTOs;
 using TmsApi.Application.Interfaces;
 using TmsApi.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Http;
 namespace TmsApi.Infrastructure.Services;
 
-public class CourseService : ICourseService
+public class CourseService(ILogger<CourseService> logger, TmsDbContext context, ICurrentUserService currentUser) : ICourseService
 {
-    private readonly ILogger<CourseService> _logger;
-    private readonly TmsDbContext _context;
+    private readonly ILogger<CourseService> _logger = logger;
+    private readonly TmsDbContext _context = context;
+    private readonly ICurrentUserService _currentUser=currentUser;
 
-    public CourseService(ILogger<CourseService> logger, TmsDbContext context) // Inject TmsDbContext
-    {
-        _logger = logger;
-        _context = context;
-    }
-
-   
-     public async Task<CourseResponseDto> CreateAsync(
+    public async Task<CourseResponseDto> CreateAsync(
         CreateCourseRequest request,
         CancellationToken ct
     )
@@ -30,11 +25,12 @@ public class CourseService : ICourseService
             Code = request.Code,
             Title = request.Title,
             Capacity = request.Capacity,
+            InstructorId= _currentUser.UserId
         };
         _context.Courses.Add(course);
         await _context.SaveChangesAsync(ct);
 
-
+     _logger.LogInformation("Course {Code} created by User {UserId}", course.Code, _currentUser.UserId);
 
         // Re-query to get the full DTO shape
         return (await GetByIdAsync(course.Id, ct))!;
@@ -65,6 +61,15 @@ public async Task<CourseResponseDto?> GetByIdAsync(int id, CancellationToken ct)
         {
             _logger.LogWarning("Delete failed: course {CourseCode} not found.", code);
             return false;
+        }
+
+        if (!_currentUser.IsAdmin && courseToDelete.InstructorId != _currentUser.UserId)
+        {
+            _logger.LogWarning(
+                "Delete forbidden: User {UserId} attempted to delete Course {Code} owned by {OwnerId}",
+                _currentUser.UserId, courseToDelete.Code, courseToDelete.InstructorId);
+            
+            throw new System.UnauthorizedAccessException("You are not authorized to delete this course.");
         }
 
         // Check for existing enrollments for this course using the DbContext
@@ -225,6 +230,11 @@ public async Task<Course?> GetEntityByIdAsync(int id, CancellationToken ct)
         if (course == null)
             return null;
 
+             if (!_currentUser.IsAdmin && course.InstructorId != _currentUser.UserId)
+        {
+            throw new System.UnauthorizedAccessException("You are not authorized to edit this course.");
+        }
+
         // Update properties
         course.Title = request.Title;
         course.Capacity = request.Capacity;
@@ -246,4 +256,46 @@ public async Task<Course?> GetEntityByIdAsync(int id, CancellationToken ct)
             course.Enrollments.Count
         );
     }
+
+
+ //deletre course by id    
+
+    public async Task<bool> DeletebyidAsync(int id, CancellationToken ct)
+    {
+        var courseToDelete = await _context.Courses
+            .Include(c => c.Enrollments)
+            .FirstOrDefaultAsync(c => c.Id == id, ct);
+
+        if (courseToDelete == null)
+        {
+            _logger.LogWarning("Delete failed: Course ID {Id} not found.", id);
+            return false;
+        }
+
+        // Ownership Check: Admins can delete anything; Instructors can only delete their own courses
+        if (!_currentUser.IsAdmin && courseToDelete.InstructorId != _currentUser.UserId)
+        {
+            _logger.LogWarning(
+                "Delete forbidden: User {UserId} attempted to delete Course {Code} owned by {OwnerId}",
+                _currentUser.UserId, courseToDelete.Code, courseToDelete.InstructorId);
+            
+            throw new System.UnauthorizedAccessException("You are not authorized to delete this course.");
+        }
+
+        // Active Enrollments Check
+        if (courseToDelete.Enrollments.Any())
+        {
+            _logger.LogWarning("Cannot delete course {Code}: active enrollments exist.", courseToDelete.Code);
+            return false; // Triggers 409 Conflict in controller
+        }
+
+        _context.Courses.Remove(courseToDelete);
+        await _context.SaveChangesAsync(ct);
+
+        _logger.LogInformation("Deleted course {Code} by User {UserId}", courseToDelete.Code, _currentUser.UserId);
+        return true;
+    }
+
+   
+
 }

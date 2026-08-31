@@ -53,7 +53,7 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
 
     // GET /api/courses
     [HttpGet]
-    [Authorize(Roles = "Instructor,Admin")]
+    // [Authorize(Roles = "Instructor,Admin")]
      [ProducesResponseType(typeof(PagedResponse<CourseResponseDto>), StatusCodes.Status200OK)]
     [EndpointSummary("List courses with pagination")]
     [EndpointDescription(
@@ -170,7 +170,7 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
     // }
 
 
-     // DELETE /api/courses/{code}
+// DELETE /api/courses/{code}
     [HttpDelete("{code}")]
     [Authorize(Roles = "Instructor,Admin")] // Only Instructors and Admins can access
     [ProducesResponseType(typeof(EnrollmentResponseDto), StatusCodes.Status204NoContent)]
@@ -230,6 +230,35 @@ public class CoursesController(ICourseService _courseService, LinkGenerator link
         await cachedCourseService.InvalidateCourseCacheAsync(ct);
 
         return Ok(updatedCourse);
+    }
+
+// DELETE 
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Instructor,Admin")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeleteCourseById(int id, CancellationToken ct)
+    {
+        try
+        {
+            var deleted = await _courseService.DeletebyidAsync(id, ct);
+            if (!deleted)
+            {
+                return Conflict(new ProblemDetails 
+                { 
+                    Title = "Cannot delete course", 
+                    Detail = "Cannot delete course: active student enrollments exist." 
+                });
+            }
+
+            await cachedCourseService.InvalidateCourseCacheAsync(ct);
+            return NoContent();
+        }
+        catch (System.UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Detail = ex.Message });
+        }
     }
 
 }

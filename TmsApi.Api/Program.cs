@@ -53,6 +53,10 @@ builder.Services.AddCors(options =>
 // Exercise 5: Status Store, Bounded Channel, and Background Hosted Worker
 builder.Services.AddSingleton<ITranscriptStatusStore, InMemoryTranscriptStatusStore>();
 
+// Enables IHttpContextAccessor for ICurrentUserService
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserService, TmsApi.Infrastructure.Services.CurrentUserService>();
+
 builder.Services.AddSingleton(Channel.CreateBounded<TranscriptRequest>(
     new BoundedChannelOptions(100)
     {

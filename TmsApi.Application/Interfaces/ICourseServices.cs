@@ -23,4 +23,6 @@ public interface ICourseService
     // Updates the course entity in PostgreSQL and returns the updated DTO
     Task<CourseResponseDto?> UpdateAsync(int id, UpdateCourseRequest request, CancellationToken ct);
     Task<IReadOnlyList<TopCourseSummaryRecord>> GetTopCoursesByEnrollmentAsync(int topCount);
+
+    Task<bool> DeletebyidAsync(int id, CancellationToken ct);
 }
